@@ -30,3 +30,20 @@ docs
 # Playwright
 test-results
 playwright-report
+
+# 密钥与凭据（切勿提交）
+.env
+.env.*
+*.pem
+*.key
+*.p12
+# coscli 配置文件含 SecretId / SecretKey（默认在 ~/.cos.yaml，若放项目内务必忽略）
+.cos.yaml
+.coscli.yaml
+coscli.yaml
+# coscli 运行日志：含存储桶名、对象路径与上传记录
+coscli_output
+
+# Agent 工作区（本地记忆/日志，不随公开仓库发布）
+.workbuddy
+
