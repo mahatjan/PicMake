@@ -12,6 +12,7 @@ import {
   type DisplayInput,
 } from "../lib/view-models";
 import { useWorkspace } from "../store/workspace";
+import { useSettings } from "../store/settings";
 import { selectDisplayRow, selectRows } from "../store/workspace/selectors";
 import { useImageAssets } from "./useImageAssets";
 
@@ -49,6 +50,8 @@ export function useWorkspaceAssets() {
   const recent = useWorkspace((s) => s.history.recent);
   const tasks = useWorkspace((s) => s.tasks);
   const lastDoneId = useWorkspace((s) => s.nav.lastDoneId);
+  const noImageMode = useSettings((s) => s.galleryNoImageMode);
+  const drawerOpen = useWorkspace((s) => s.view.drawerOpen);
   /** 保存中、保存失败、刚保存还没回推：这些结果始终用同一组 URL，保存前后不闪空。
    *  保存成功后留在画廊（selectedId 为空），所以这里不再要求 recent 正是"展示中的记录" */
   const memory = useMemo(
@@ -89,7 +92,10 @@ export function useWorkspaceAssets() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownKey]);
 
-  const { assets: thumbs } = useImageAssets(rows.map((row) => row.imageIds[0]));
+  // 无图模式下不预读画廊缩略图；历史抽屉打开后才为它加载。
+  const { assets: thumbs } = useImageAssets(
+    noImageMode && !drawerOpen ? [] : rows.map((row) => row.imageIds[0]),
+  );
   const sources = displayRow?.inputSources ?? [];
   const { assets: current } = useImageAssets(
     [

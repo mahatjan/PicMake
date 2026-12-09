@@ -5,7 +5,6 @@ import {
   BASE_LABELS,
   DEFAULT_FORM,
   MAX_MULTI_RATIOS,
-  MODEL_LABELS,
   RATIOS,
   formSize,
   formSizes,
@@ -15,9 +14,16 @@ import {
   toggleRatioPatch,
   type GenForm,
 } from "../../lib/params";
+import { MODEL_LABELS, isKnownModel, modelLabel } from "../../lib/models";
 import { SIZE_LIMITS } from "../../lib/size";
 import { ratioMismatch } from "../../lib/sketch";
-import type { FidelityChoice, OutputFormat, Quality } from "../../lib/types";
+import type {
+  CustomModel,
+  FidelityChoice,
+  ModelId,
+  OutputFormat,
+  Quality,
+} from "../../lib/types";
 import { Segmented, Switch } from "../controls";
 import { BarChip, PopRow } from "./BarChip";
 
@@ -31,6 +37,9 @@ const QUALITIES: ReadonlyArray<Quality> = [
 
 export function ParamChips(props: {
   form: GenForm;
+  defaultModel: ModelId;
+  /** 用户自定义模型：与预设一起列在模型弹层里 */
+  customModels: CustomModel[];
   customValid: boolean;
   /** 已确认草图的逻辑尺寸；无草图为 null */
   sketchSize: { w: number; h: number } | null;
@@ -61,9 +70,9 @@ export function ParamChips(props: {
     <>
       <BarChip
         ariaLabel={t("params.model")}
-        value={MODEL_LABELS[f.model]}
+        value={modelLabel(f.model, props.customModels)}
         suffix={modelSuffix(f.model, t) ?? undefined}
-        dirty={f.model !== DEFAULT_FORM.model}
+        dirty={f.model !== props.defaultModel}
         closeOnSelect
       >
         <PopRow
@@ -90,6 +99,24 @@ export function ParamChips(props: {
           desc={t("params.modelGpt2Desc")}
           onClick={() => onPatch({ model: "gpt2" })}
         />
+        {props.customModels.map((model) => (
+          <PopRow
+            key={model.id}
+            selected={f.model === model.id}
+            name={model.id}
+            desc={model.name}
+            onClick={() => onPatch({ model: model.id })}
+          />
+        ))}
+        {/* 自定义模型已从设置里删掉、但草稿或历史还在用它：列出并保持选中，避免弹层里看不到当前模型 */}
+        {!isKnownModel(f.model, props.customModels) && (
+          <PopRow
+            selected
+            name={f.model}
+            desc={t("params.modelRemoved")}
+            onClick={() => onPatch({ model: f.model })}
+          />
+        )}
       </BarChip>
 
       <BarChip

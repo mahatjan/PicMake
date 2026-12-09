@@ -33,6 +33,7 @@ import {
   selectDisplayRow,
   selectDisplayRun,
   selectBusy,
+  selectNeedsLeaveGuard,
   selectGallery,
   selectGalleryVisible,
   selectHomeScreen,
@@ -142,6 +143,7 @@ describe("查看记录与后台任务隔离", () => {
       expect(selectDisplayRow(state())).toBe(row);
       expect(selectDisplayRun(state()).phase).toBe("idle");
       expect(selectBusy(state())).toBe(phase !== "unsaved");
+      expect(selectNeedsLeaveGuard(state())).toBe(true);
       expect(selectGallery(state())).toBeNull();
       expect(selectCanWheelSwitch(state())).toBe(true);
       if (phase === "saving") {
@@ -150,6 +152,59 @@ describe("查看记录与后台任务隔离", () => {
       }
     },
   );
+
+  it.each(["saving", "unsaved"] as const)(
+    "选中 %s 结果时保留该任务状态，其他任务不接管",
+    (phase) => {
+      const result: PreparedGeneration = {
+        row: {
+          id: "memory",
+          imageIds: ["memory-1"],
+          prompt: "猫",
+          params,
+          usage: null,
+          createdAt: 1,
+          durationMs: 1,
+        },
+        images: [],
+        sources: [],
+      };
+      beginRun({ n: 1, size: "auto" });
+      beginSave(result);
+      if (phase === "unsaved") markUnsaved();
+      const run = state().tasks[0].run;
+      beginRun({ n: 1, size: "auto" });
+      selectRecord(result.row.id);
+      expect(selectDisplayRow(state())).toBe(result.row);
+      expect(selectDisplayRun(state())).toBe(run);
+      expect(selectNeedsLeaveGuard(state())).toBe(true);
+    },
+  );
+
+  it("所有结果保存成功后解除离开保护，请求失败也不需要保护", () => {
+    expect(selectNeedsLeaveGuard(state())).toBe(false);
+    const result: PreparedGeneration = {
+      row: {
+        id: "saved",
+        imageIds: ["saved-1"],
+        prompt: "猫",
+        params,
+        usage: null,
+        createdAt: 1,
+        durationMs: 1,
+      },
+      images: [],
+      sources: [],
+    };
+    beginRun({ n: 1, size: "auto" });
+    beginSave(result);
+    expect(selectNeedsLeaveGuard(state())).toBe(true);
+    finishSave(result);
+    expect(selectNeedsLeaveGuard(state())).toBe(false);
+    beginRun({ n: 1, size: "auto" });
+    failRun(state().tasks[0].id, "auth", { params, draft: null });
+    expect(selectNeedsLeaveGuard(state())).toBe(false);
+  });
 
   it("只剩后台保存任务时首页仍显示任务卡", () => {
     rowsLoaded([]);

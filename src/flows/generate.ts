@@ -10,6 +10,7 @@ import { b64Format, b64ToBlob } from "../lib/blob";
 import {
   prepareGeneration,
   prepareMultiGeneration,
+  withGifPromptPrefix,
   type GeneratedSlot,
   type PreparedGeneration,
 } from "../lib/generation";
@@ -81,7 +82,11 @@ export function generate() {
   const state = useWorkspace.getState();
   const { draft } = state;
   // 提交后保留还是复位，在点击时按设置定下来：后面不再重新读设置
-  const keep = useSettings.getState().keepDraft;
+  const {
+    keepDraft: keep,
+    defaultModel,
+    defaultOutputFormat,
+  } = useSettings.getState();
   const decision = submitDecision({ run: selectRun(state).phase });
   const checked = draftToParams({
     form: draft.form,
@@ -122,13 +127,14 @@ export function generate() {
         )
           return;
         discardUnsaved(unsaved.id);
-        if (useWorkspace.getState().draft === draft) markSubmitted(keep);
+        if (useWorkspace.getState().draft === draft)
+          markSubmitted(keep, defaultModel, defaultOutputFormat);
         void startRun(params, edit);
       },
     });
     return;
   }
-  markSubmitted(keep);
+  markSubmitted(keep, defaultModel, defaultOutputFormat);
   void startRun(params, edit);
 }
 
@@ -233,7 +239,7 @@ async function runGeneration(params: GenParams, draft: EditDraft | null) {
       return;
     }
     const result = await requestImages(
-      params,
+      withGifPromptPrefix(params, t("generation.gifPromptPrefix")),
       config,
       {
         signal: controller.signal,
@@ -313,7 +319,10 @@ async function generateMulti(job: {
   ): Promise<SlotOutcome> => {
     try {
       const result = await requestImages(
-        { ...params, size, n: 1, sizes: undefined },
+        withGifPromptPrefix(
+          { ...params, size, n: 1, sizes: undefined },
+          t("generation.gifPromptPrefix"),
+        ),
         job.config,
         {
           signal,

@@ -1,7 +1,7 @@
 /** 结果区：舞台、详情浮卡、轮播、灯箱与选区查看；把 store 与资源投影成展示组件的 props，操作交给 flows。
  *  副作用（都只在对应状态区间挂载，离开即移除）：
  *  - 舞台滚轮监听：selectCanWheelSwitch 成立期间
- *  - 离开页面前的浏览器确认：生成中与保存中（useLeaveGuard）
+ *  - 离开页面前的浏览器确认：生成中、保存中与保存失败（useLeaveGuard）
  *  - 窄屏判断：matchMedia，决定详情浮卡默认是否展开（useNarrowViewport）
  *  - 视口尺寸监听：多尺寸舞台显示期间（useViewportSize）
  *  - 多尺寸各格的 Object URL：生成中，卸载或格子内容变化时回收（useBlobUrls） */
@@ -38,6 +38,7 @@ import type { WorkspaceAssets } from "../hooks/useWorkspaceAssets";
 import { sizeCaption } from "../i18n/labels";
 import type { DisplaySlot } from "../lib/view-models";
 import { useWorkspace } from "../store/workspace";
+import { useSettings } from "../store/settings";
 import {
   closeLightbox,
   closeViewMask,
@@ -48,9 +49,8 @@ import {
 } from "../store/workspace/actions";
 import {
   selectCanWheelSwitch,
-  selectRun,
   selectDisplayRun,
-  selectBusy,
+  selectNeedsLeaveGuard,
   selectGalleryVisible,
   selectSelectedImageId,
 } from "../store/workspace/selectors";
@@ -64,11 +64,11 @@ const MaskViewModal = lazy(() =>
 
 export function ResultArea({ assets }: { assets: WorkspaceAssets }) {
   const { display, sourceImages } = assets;
+  const customModels = useSettings((s) => s.customModels);
   // 查看已完成记录时，后台任务的进度不接管舞台、详情与轮播。
-  const run = useWorkspace(selectRun);
   const displayRun = useWorkspace(selectDisplayRun);
   const gen = displayRun.phase === "generating" ? displayRun : null;
-  const pending = run.phase !== "idle";
+  const canEdit = displayRun.phase === "idle";
   const partialUrl = useObjectUrl(gen?.partial?.blob);
   // 多尺寸生成中：每格显示终稿或最新预览
   const slots = gen?.slots ?? null;
@@ -93,8 +93,8 @@ export function ResultArea({ assets }: { assets: WorkspaceAssets }) {
     !!display.row.params.sizes &&
     display.images.length > 1;
   const viewport = useViewportSize(!!slots || multiDone);
-  const busy = useWorkspace(selectBusy);
-  useLeaveGuard(busy);
+  const needsLeaveGuard = useWorkspace(selectNeedsLeaveGuard);
+  useLeaveGuard(needsLeaveGuard);
   const selectedImageId = useWorkspace(selectSelectedImageId);
   const focusIdx = useWorkspace((s) => s.view.focusIdx);
   const lightboxId = useWorkspace((s) => s.view.lightboxId);
@@ -153,12 +153,13 @@ export function ResultArea({ assets }: { assets: WorkspaceAssets }) {
           slots={displaySlots}
           viewport={viewport}
           display={display}
+          customModels={customModels}
           onFocus={setFocusIdx}
           onLightbox={openLightbox}
           onDownload={(index) => display && downloadImage(display, index)}
           onDownloadAll={() => display && downloadAll(display)}
           onReuse={() => display && reuseParams(display.row.id)}
-          onEdit={pending ? undefined : editSelectedImage}
+          onEdit={canEdit ? editSelectedImage : undefined}
           onDelete={() => display && deleteRecord(display.row.id)}
           onCancel={() => cancelGenerate()}
           onStart={expandBar}
@@ -178,8 +179,9 @@ export function ResultArea({ assets }: { assets: WorkspaceAssets }) {
         <DetailCard
           display={display}
           selectedImageId={selectedImageId}
-          canEdit={run.phase === "idle"}
+          canEdit={canEdit}
           sources={sourceImages}
+          customModels={customModels}
           onViewSource={setPreviewId}
           onDownload={() => {
             const gifIndex = display.images.findIndex(
@@ -232,7 +234,7 @@ export function ResultArea({ assets }: { assets: WorkspaceAssets }) {
           onZoom={() => openLightbox(display.images[focusIdx].id)}
           onDownload={() => downloadImage(display, focusIdx)}
           onReuse={() => reuseParams(display.row.id)}
-          onEdit={pending ? undefined : editSelectedImage}
+          onEdit={canEdit ? editSelectedImage : undefined}
           onDelete={() => deleteRecord(display.row.id)}
         />
       )}

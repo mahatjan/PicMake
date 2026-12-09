@@ -12,6 +12,7 @@ import {
   wheelTarget,
 } from "../lib/workspace-rules";
 import { useWorkspace } from "../store/workspace";
+import { useSettings } from "../store/settings";
 import {
   acceptSize,
   appendExisting,
@@ -31,6 +32,8 @@ import {
 } from "../store/workspace/actions";
 import {
   findRow,
+  selectBusy,
+  selectDisplayRun,
   selectRun,
   selectDisplayRow,
   selectRows,
@@ -38,16 +41,21 @@ import {
 } from "../store/workspace/selectors";
 import { readInpaintDraft, toastError } from "./generate";
 
-/** 延迟回调（确认之后、await 之后）按当前状态复核：已开始生成或正在保存时不再执行 */
+/** 删除会回收图片资源，仍须避开所有进行中的生成与保存任务。 */
 function busyNow(): boolean {
-  const { phase } = selectRun(useWorkspace.getState());
+  return selectBusy(useWorkspace.getState());
+}
+
+/** 草稿和历史操作只检查当前展示状态，后台任务不阻塞已保存作品。 */
+function displayBusyNow(): boolean {
+  const { phase } = selectDisplayRun(useWorkspace.getState());
   return phase === "generating" || phase === "saving";
 }
 
 /** 离开或替换当前结果/草稿：规则见 leaveDecision；usesDisplayed = 以展示中的记录为来源 */
 export function requestLeave(onLeave: () => void, usesDisplayed = false) {
   const state = useWorkspace.getState();
-  const run = selectRun(state);
+  const run = selectDisplayRun(state);
   const { draft } = state;
   const decision = leaveDecision({
     run: run.phase,
@@ -59,12 +67,20 @@ export function requestLeave(onLeave: () => void, usesDisplayed = false) {
   });
   if (decision === "blocked") return;
   if (decision === "confirm-unsaved") {
+    const task = state.tasks.find((item) => item.run === run)!;
     setConfirm({
       title: t("confirm.unsavedLeave.title"),
       desc: t("confirm.unsavedLeave.desc"),
       onOk: () => {
-        if (busyNow()) return;
-        discardUnsaved();
+        const current = useWorkspace.getState();
+        if (
+          displayBusyNow() ||
+          current.draft !== draft ||
+          current.tasks.find((item) => item.id === task.id)?.run.phase !==
+            "unsaved"
+        )
+          return;
+        discardUnsaved(task.id);
         onLeave();
       },
     });
@@ -75,7 +91,8 @@ export function requestLeave(onLeave: () => void, usesDisplayed = false) {
       title: t("confirm.draft.title"),
       desc: t("confirm.draft.desc"),
       onOk: () => {
-        if (!busyNow()) onLeave();
+        if (!displayBusyNow() && useWorkspace.getState().draft === draft)
+          onLeave();
       },
     });
     return;
@@ -95,13 +112,19 @@ export function newGeneration() {
     viewRecord(null);
     return;
   }
-  requestLeave(() => resetWorkspace(null));
+  requestLeave(() => {
+    const { defaultModel, defaultOutputFormat } = useSettings.getState();
+    resetWorkspace(null, defaultModel, defaultOutputFormat);
+  });
 }
 
 export function returnToResult() {
   const { returnId } = useWorkspace.getState().nav;
   if (!returnId) return;
-  requestLeave(() => resetWorkspace(returnId));
+  requestLeave(() => {
+    const { defaultModel, defaultOutputFormat } = useSettings.getState();
+    resetWorkspace(returnId, defaultModel, defaultOutputFormat);
+  });
 }
 
 export function reuseParams(id: string) {
@@ -150,9 +173,11 @@ export function editImage(imageId: string) {
       enter({ ...row.params, prompt: "" });
       return;
     }
+    const draft = useWorkspace.getState().draft;
     void editParams(row.params, imageId).then((params) => {
-      // 读取期间已开始生成或正在保存：不再进入编辑
-      if (!busyNow()) enter(params);
+      // 读取期间的新草稿不能被迟到的历史操作覆盖。
+      if (!displayBusyNow() && useWorkspace.getState().draft === draft)
+        enter(params);
     });
   }, true);
 }
@@ -176,8 +201,9 @@ export function adjustInpaint(id: string) {
   if (!row) return;
   requestLeave(async () => {
     clearDone();
+    const draft = useWorkspace.getState().draft;
     const read = await readInpaintDraft(row);
-    if (busyNow()) return;
+    if (displayBusyNow() || useWorkspace.getState().draft !== draft) return;
     if (!read.ok) {
       toast(t("toast.cantRestore", { what: missingText(read.missing, t) }));
       return;
@@ -215,7 +241,11 @@ export function deleteRecord(id: string) {
           toast(t("toast.deleted"));
           recordDeleted(id);
           // 删除期间已开始生成：草稿属于这次生成，不再复位
-          if (wasCurrent && !busyNow()) resetWorkspace();
+          if (wasCurrent && !busyNow()) {
+            const { defaultModel, defaultOutputFormat } =
+              useSettings.getState();
+            resetWorkspace(undefined, defaultModel, defaultOutputFormat);
+          }
         })
         .catch((caught) => toastError(caught));
     },
@@ -231,7 +261,7 @@ export function toggleStar(id: string) {
 export function addAsReference() {
   const state = useWorkspace.getState();
   const row = selectDisplayRow(state);
-  if (selectRun(state).phase !== "idle" || !row) return;
+  if (selectDisplayRun(state).phase !== "idle" || !row) return;
   const imageId = selectSelectedImageId(state) ?? row.imageIds[0] ?? null;
   if (!imageId) return;
   const added = appendExisting(imageId, row.id);

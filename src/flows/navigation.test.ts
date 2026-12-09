@@ -157,7 +157,79 @@ describe("requestLeave", () => {
     expect(leave).not.toHaveBeenCalled();
     expect(selectRun(state()).phase).toBe("generating");
   });
+
+  it("放弃确认只丢弃发起时的未保存任务，不丢弃后来完成的结果", () => {
+    beginRun(plan);
+    beginSave(prepared);
+    markUnsaved();
+    const originalId = state().tasks[0].id;
+    const leave = vi.fn();
+    requestLeave(leave);
+    const { onOk } = state().confirm!;
+    beginRun(plan);
+    beginSave({ ...prepared, row: row("u2") });
+    markUnsaved();
+    const later = state().tasks[0];
+    onOk();
+    expect(state().tasks).toEqual([later]);
+    expect(state().tasks.some((task) => task.id === originalId)).toBe(false);
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it("放弃草稿确认期间草稿改变：不覆盖新的内容", () => {
+    patchForm({ prompt: "原草稿" });
+    const leave = vi.fn();
+    requestLeave(leave);
+    const { onOk } = state().confirm!;
+    patchForm({ prompt: "新草稿" });
+    onOk();
+    expect(leave).not.toHaveBeenCalled();
+    expect(state().draft.form.prompt).toBe("新草稿");
+  });
 });
+
+describe.each(["generating", "saving", "unsaved"] as const)(
+  "后台 %s 时操作已保存作品",
+  (phase) => {
+    beforeEach(() => {
+      beginRun(plan);
+      if (phase !== "generating") beginSave(prepared);
+      if (phase === "unsaved") markUnsaved();
+      selectHistory("b");
+    });
+
+    it("编辑历史图片，保留后台任务", () => {
+      const tasks = state().tasks;
+      editImage("b-1");
+      expect(state().draft.inputs).toEqual([
+        { imageId: "b-1", generationId: "b" },
+      ]);
+      expect(state().nav.returnId).toBe("b");
+      expect(state().tasks).toBe(tasks);
+      expect(state().confirm).toBeNull();
+    });
+
+    it("复用历史参数，保留后台任务", () => {
+      const tasks = state().tasks;
+      reuseParams("b");
+      expect(state().draft.form.prompt).toBe("提示-b");
+      expect(state().tasks).toBe(tasks);
+      expect(state().confirm).toBeNull();
+    });
+
+    it("追加参考图，保留已有描述和后台任务", () => {
+      patchForm({ prompt: "继续写的描述" });
+      const tasks = state().tasks;
+      addAsReference();
+      expect(state().draft.inputs.map((input) => input.imageId)).toEqual([
+        "b-1",
+      ]);
+      expect(state().draft.form.prompt).toBe("继续写的描述");
+      expect(state().tasks).toBe(tasks);
+      expect(state().confirm).toBeNull();
+    });
+  },
+);
 
 describe("切换与新建", () => {
   it.each(["idle", "generating", "saving", "unsaved"] as const)(
@@ -488,6 +560,22 @@ describe("adjustInpaint", () => {
     beginRun(plan);
     resolve(read);
     await flush();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("后台生成期间恢复重绘，读取期间的新草稿不被迟到结果覆盖", async () => {
+    beginRun(plan);
+    selectHistory("a");
+    let resolve: (value: typeof read) => void = () => {};
+    vi.mocked(readInpaintDraft).mockReturnValue(
+      new Promise((done) => (resolve = done)),
+    );
+    adjustInpaint("a");
+    expect(readInpaintDraft).toHaveBeenCalledTimes(1);
+    patchForm({ prompt: "读取期间写下的新描述" });
+    resolve(read);
+    await flush();
+    expect(state().draft.form.prompt).toBe("读取期间写下的新描述");
     expect(toast).not.toHaveBeenCalled();
   });
 

@@ -27,6 +27,9 @@ export function ChromeArea({ assets }: { assets: WorkspaceAssets }) {
   const apiProfiles = useSettings((s) => s.apiProfiles);
   const activeApiProfileId = useSettings((s) => s.activeApiProfileId);
   const streamEnabled = useSettings((s) => s.streamEnabled);
+  const defaultModel = useSettings((s) => s.defaultModel);
+  const customModels = useSettings((s) => s.customModels);
+  const defaultOutputFormat = useSettings((s) => s.defaultOutputFormat);
   const videoApiKey = useSettings((s) => s.videoApiKey);
   const locale = useSettings((s) => s.locale);
   const setLocale = useSettings((s) => s.setLocale);
@@ -82,6 +85,9 @@ export function ChromeArea({ assets }: { assets: WorkspaceAssets }) {
         apiProfiles={apiProfiles}
         activeApiProfileId={activeApiProfileId}
         streamEnabled={streamEnabled}
+        defaultModel={defaultModel}
+        customModels={customModels}
+        defaultOutputFormat={defaultOutputFormat}
         videoApiKey={videoApiKey}
         storage={{
           generations: rows.length,

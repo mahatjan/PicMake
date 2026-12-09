@@ -27,6 +27,7 @@ import {
 import { useCreateBarInset } from "../hooks/useCreateBarInset";
 import { useDraftImages } from "../hooks/useDraftImages";
 import { useNarrowViewport } from "../hooks/useNarrowViewport";
+import { useScreenWakeLock } from "../hooks/useScreenWakeLock";
 import type { WorkspaceAssets } from "../hooks/useWorkspaceAssets";
 import {
   clipboardHasText,
@@ -36,6 +37,7 @@ import {
 import { customOk } from "../lib/params";
 import { inpaintBarInfo } from "../lib/workspace-rules";
 import { useWorkspace } from "../store/workspace";
+import { useSettings } from "../store/settings";
 import {
   acceptSize,
   expandBar,
@@ -54,11 +56,14 @@ import {
 
 export function CreateArea({ assets }: { assets: WorkspaceAssets }) {
   const { display, sourceImages } = assets;
+  const defaultModel = useSettings((s) => s.defaultModel);
+  const customModels = useSettings((s) => s.customModels);
   const barMode = useWorkspace((s) => s.view.barMode);
   const focusSeq = useWorkspace((s) => s.view.focusSeq);
   const previewId = useWorkspace((s) => s.view.previewId);
   const lastDoneId = useWorkspace((s) => s.nav.lastDoneId);
   const generating = useWorkspace(selectBusy);
+  useScreenWakeLock(generating);
   const run = useWorkspace(selectRun);
   const canReturn = useWorkspace(selectCanReturn);
   // 草稿在 store：读取中 = readId 非空；附件缩略图与重绘尺寸在这里投影
@@ -139,6 +144,8 @@ export function CreateArea({ assets }: { assets: WorkspaceAssets }) {
         generating={generating}
         done={doneGen}
         form={draft.form}
+        defaultModel={defaultModel}
+        customModels={customModels}
         customValid={customOk(draft.form)}
         images={draftImages}
         inputFidelity={draft.inputFidelity}

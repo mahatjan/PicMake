@@ -14,9 +14,9 @@ import { DotsWave } from "./DotsWave";
 import { errorTitle } from "../i18n/errors";
 import { fmtTime } from "../i18n/format";
 import { sizeCaption, sizeText } from "../i18n/labels";
-import { MODEL_LABELS } from "../lib/params";
+import { modelLabel } from "../lib/models";
 import { layoutMulti, multiBox } from "../lib/stage-layout";
-import type { SizeSpec } from "../lib/types";
+import type { CustomModel, SizeSpec } from "../lib/types";
 import type {
   DisplayGen,
   DisplayImage,
@@ -153,6 +153,8 @@ export function StageGenerating(props: {
 export function StageSingle(props: {
   display: DisplayGen;
   img: DisplayImage;
+  /** 用户自定义模型：用于显示模型名 */
+  customModels: CustomModel[];
   onZoom: (id: string) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -179,8 +181,9 @@ export function StageSingle(props: {
         }}
       />
       <figcaption className="pm-single-meta">
-        {MODEL_LABELS[p.model]} · {t(`params.qualityLevel.${p.quality}`)} ·{" "}
-        {sizeText(size, t)} · {fmtTime(row.createdAt, i18n)}
+        {modelLabel(p.model, props.customModels)} ·{" "}
+        {t(`params.qualityLevel.${p.quality}`)} · {sizeText(size, t)} ·{" "}
+        {fmtTime(row.createdAt, i18n)}
       </figcaption>
     </figure>
   );
@@ -484,6 +487,8 @@ export function Stage(props: {
   /** 视口尺寸：多尺寸排版据此决定一行还是两行 */
   viewport: { w: number; h: number };
   display: DisplayGen | null;
+  /** 用户自定义模型：用于显示模型名 */
+  customModels: CustomModel[];
   /** 首页画廊正在展示：空状态引导让位给画廊，两者不叠在一起。
    *  没有画廊时阶段名仍是 "empty"（含列表还在加载的第一帧） */
   hideEmpty?: boolean;
@@ -591,6 +596,7 @@ export function Stage(props: {
             <StageSingle
               display={display}
               img={mainImage!}
+              customModels={props.customModels}
               onZoom={props.onLightbox}
             />
             {staticControls}

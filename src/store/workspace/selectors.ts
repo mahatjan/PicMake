@@ -22,7 +22,7 @@ const isActive = (
   task.run.phase === "saving" ||
   task.run.phase === "unsaved";
 
-/** 全局任务状态：用于创作条、取消与离开页面提示，不代表当前查看的记录。 */
+/** 创作条展示的任务状态，不代表当前查看的记录或全部任务的状态。 */
 export const selectRun = (s: WorkspaceState): ActiveRun =>
   s.tasks.find(isActive)?.run ?? IDLE_RUN;
 
@@ -31,6 +31,10 @@ export const selectActiveCount = (s: WorkspaceState) =>
     (task) => task.run.phase === "generating" || task.run.phase === "saving",
   ).length;
 export const selectBusy = (s: WorkspaceState) => selectActiveCount(s) > 0;
+
+/** 进行中任务与只留在内存的结果都需要离开保护，与当前查看哪条记录无关。 */
+export const selectNeedsLeaveGuard = (s: WorkspaceState) =>
+  s.tasks.some(isActive);
 
 /** 失败的任务：留在列表里等用户重试或手动移除；不算忙碌 */
 export const selectHasFailed = (s: WorkspaceState) =>
@@ -94,9 +98,21 @@ export const selectDisplayRow = (s: WorkspaceState): HistoryRow | null => {
   return null;
 };
 
-/** 查看历史作品时，后台生成、保存和保存失败都不接管舞台。 */
-export const selectDisplayRun = (s: WorkspaceState): ActiveRun =>
-  s.nav.selectedId && findRow(s, s.nav.selectedId) ? IDLE_RUN : selectRun(s);
+/** 查看已保存作品时后台任务不接管舞台；选中内存结果时仍保留它自己的保存状态。 */
+export const selectDisplayRun = (s: WorkspaceState): ActiveRun => {
+  const id = s.nav.selectedId;
+  if (id && findRow(s, id)) {
+    for (const { run } of s.tasks) {
+      if (
+        (run.phase === "saving" || run.phase === "unsaved") &&
+        run.prepared.row.id === id
+      )
+        return run;
+    }
+    return IDLE_RUN;
+  }
+  return selectRun(s);
+};
 
 /** 当前选中的图片：单张取那张，多张取轮播所在的那张 */
 export const selectSelectedImageId = (s: WorkspaceState): string | null => {

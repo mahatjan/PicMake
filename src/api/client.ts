@@ -5,7 +5,7 @@ import { apiUrl } from "../lib/url";
 import {
   ApiError,
   clientError,
-  MODEL_NAMES,
+  modelApiName,
   DEFAULT_GIF_FRAMES,
   DEFAULT_GIF_FRAME_DURATION,
   type ApiConfig,
@@ -101,7 +101,7 @@ function bodyFields(
   streamEnabled = true,
 ): Record<string, string | number | boolean> {
   return {
-    model: MODEL_NAMES[params.model],
+    model: modelApiName(params.model),
     prompt: params.prompt,
     n: params.n,
     size: params.size === "auto" ? "auto" : `${params.size.w}x${params.size.h}`,

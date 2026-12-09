@@ -50,8 +50,8 @@ import {
 } from "../store/workspace/actions";
 import {
   selectDisplayRow,
+  selectDisplayRun,
   selectRows,
-  selectRun,
 } from "../store/workspace/selectors";
 import { downloadFile } from "./export";
 import { adjustInpaint, requestLeave } from "./navigation";
@@ -59,7 +59,7 @@ import { adjustInpaint, requestLeave } from "./navigation";
 /** 各画板/重绘入口共用的可用判定，规则见 canOpenDrawing；await 之后要重新调用 */
 function workspaceFree(): boolean {
   const state = useWorkspace.getState();
-  const run = selectRun(state);
+  const run = selectDisplayRun(state);
   const { draft, confirm, drawing } = state;
   return canOpenDrawing({
     run: run.phase,

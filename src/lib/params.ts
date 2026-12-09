@@ -1,4 +1,5 @@
 /** 生成表单 ↔ API 参数映射（纯函数） */
+import { DEFAULT_MODEL_ID } from "./models";
 import { validateSize, type SizeIssue } from "./size";
 import { DEFAULT_GIF_FRAMES, DEFAULT_GIF_FRAME_DURATION } from "./types";
 import type {
@@ -17,12 +18,11 @@ export type RatioId =
 /** 预设比例（不含「自动」） */
 export type PresetRatio = Exclude<RatioId, "auto">;
 
-/** 模型显示名是品牌名，不随语言变化 */
-export const MODEL_LABELS: Record<ModelId, string> = {
-  flare: "Flare",
-  sunburst: "Sunburst",
-  gpt2: "GPT Image 2",
-  gpt26: "GPT Image 2.6",
+export const OUTPUT_FORMAT_LABELS: Record<OutputFormat, string> = {
+  png: "PNG",
+  jpeg: "JPEG",
+  webp: "WebP",
+  gif: "GIF",
 };
 
 /** 比例 chip 的顺序；「auto」的显示名随语言，见 i18n/labels.ts */
@@ -85,7 +85,7 @@ export interface GenForm {
 }
 
 export const DEFAULT_FORM: GenForm = {
-  model: "flare",
+  model: DEFAULT_MODEL_ID,
   prompt: "",
   ratio: "3:2",
   base: "1k",
@@ -100,6 +100,27 @@ export const DEFAULT_FORM: GenForm = {
   multi: false,
   ratios: [],
 };
+
+/** 兼容未保存输出类型的旧设置，并丢弃无效的本地偏好。 */
+export function resolveDefaultOutputFormat(value: unknown): OutputFormat {
+  return typeof value === "string" && Object.hasOwn(OUTPUT_FORMAT_LABELS, value)
+    ? (value as OutputFormat)
+    : DEFAULT_FORM.fmt;
+}
+
+/** 应用生成偏好；JPEG 不支持透明背景，沿用创作条的格式约束。 */
+export function withGenerationDefaults(
+  form: GenForm,
+  model: ModelId,
+  fmt: OutputFormat,
+): GenForm {
+  return {
+    ...form,
+    model,
+    fmt,
+    bg: fmt === "jpeg" && form.bg === "transparent" ? "auto" : form.bg,
+  };
+}
 
 export function isCustomActive(f: Pick<GenForm, "cw" | "ch">): boolean {
   return f.cw !== "" || f.ch !== "";

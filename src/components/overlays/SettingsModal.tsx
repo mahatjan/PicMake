@@ -14,11 +14,25 @@ import {
 import { LOCALE_NAMES } from "../../i18n/resources/locale-names";
 import { errorHint } from "../../i18n/errors";
 import { fmtBytes } from "../../lib/format";
+import {
+  MODEL_LABELS,
+  normalizeCustomModels,
+  resolveDefaultModel,
+} from "../../lib/models";
+import {
+  OUTPUT_FORMAT_LABELS,
+  resolveDefaultOutputFormat,
+} from "../../lib/params";
 import type { ApiProfile, ApiProfilesDraft } from "../../lib/api-profiles";
 import { DEFAULT_BASE_URL } from "../../lib/url";
 import { LOCALES, type LocalePref } from "../../lib/locale";
 import type { ThemePref } from "../../lib/theme";
-import type { ApiErrorKind } from "../../lib/types";
+import type {
+  ApiErrorKind,
+  CustomModel,
+  ModelId,
+  OutputFormat,
+} from "../../lib/types";
 import { Segmented, Switch } from "../controls";
 
 interface TestResult {
@@ -41,6 +55,10 @@ export function SettingsModal(props: {
   apiProfiles: ApiProfile[];
   activeApiProfileId: string;
   streamEnabled: boolean;
+  defaultModel: ModelId;
+  defaultOutputFormat: OutputFormat;
+  /** 用户自定义模型（全局一份） */
+  customModels: CustomModel[];
   videoApiKey: string;
   /** 本机存储统计：记录数、图片数、已用字节（浏览器不支持估算时为 null） */
   storage: { generations: number; images: number; usageBytes: number | null };
@@ -56,6 +74,9 @@ export function SettingsModal(props: {
     draft: ApiProfilesDraft,
     videoApiKey: string,
     streamEnabled: boolean,
+    defaultModel: ModelId,
+    defaultOutputFormat: OutputFormat,
+    customModels: CustomModel[],
   ) => void;
   onClose: () => void;
 }) {
@@ -82,6 +103,17 @@ export function SettingsModal(props: {
     }));
   const [videoApiKey, setVideoApiKey] = useState(props.videoApiKey);
   const [streamEnabled, setStreamEnabled] = useState(props.streamEnabled);
+  const [defaultModel, setDefaultModel] = useState(props.defaultModel);
+  const [defaultOutputFormat, setDefaultOutputFormat] = useState(
+    props.defaultOutputFormat,
+  );
+  // 自定义模型在弹窗内整份编辑；空 ID 与预设同名的条目在保存时丢弃
+  const [models, setModels] = useState<CustomModel[]>(props.customModels);
+  const usableModels = normalizeCustomModels(models);
+  const patchModel = (index: number, patch: Partial<CustomModel>) =>
+    setModels((current) =>
+      current.map((model, i) => (i === index ? { ...model, ...patch } : model)),
+    );
   const [testing, setTesting] = useState(false);
   const [tested, setTested] = useState<{
     profileId: string;
@@ -231,6 +263,108 @@ export function SettingsModal(props: {
               />
             </div>
             <p className="pm-hint">{t("settings.streamHint")}</p>
+            <label htmlFor="s-default-model">
+              {t("settings.defaultModel")}
+            </label>
+            <select
+              id="s-default-model"
+              className="pm-settings-select"
+              // 默认模型被删掉时回落到产品默认值，下拉与保存后的结果一致
+              value={resolveDefaultModel(defaultModel, usableModels)}
+              aria-describedby="s-default-model-hint"
+              onChange={(event) => setDefaultModel(event.target.value)}
+            >
+              <optgroup label={t("settings.presetModels")}>
+                {Object.entries(MODEL_LABELS).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </optgroup>
+              {usableModels.length > 0 && (
+                <optgroup label={t("settings.customModels")}>
+                  {usableModels.map((model) => (
+                    <option key={model.id} value={model.id}>
+                      {model.name || model.id}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+            <p id="s-default-model-hint" className="pm-hint">
+              {t("settings.defaultModelHint")}
+            </p>
+            <label>{t("settings.customModels")}</label>
+            {models.map((model, index) => (
+              <div className="pm-settings-model" key={index}>
+                <Input
+                  aria-label={t("settings.modelId")}
+                  autoComplete="off"
+                  placeholder={t("settings.modelIdPlaceholder")}
+                  value={model.id}
+                  onChange={(event) =>
+                    patchModel(index, { id: event.target.value })
+                  }
+                />
+                <Input
+                  aria-label={t("settings.modelName")}
+                  autoComplete="off"
+                  placeholder={t("settings.modelNamePlaceholder")}
+                  value={model.name}
+                  onChange={(event) =>
+                    patchModel(index, { name: event.target.value })
+                  }
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  isIconOnly
+                  aria-label={t("settings.removeModel")}
+                  onPress={() =>
+                    setModels((current) =>
+                      current.filter((_, i) => i !== index),
+                    )
+                  }
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                </Button>
+              </div>
+            ))}
+            <Button
+              variant="secondary"
+              size="sm"
+              className="pm-settings-add-model"
+              onPress={() =>
+                setModels((current) => [...current, { id: "", name: "" }])
+              }
+            >
+              <Plus size={14} aria-hidden="true" />
+              {t("settings.addModel")}
+            </Button>
+            <p className="pm-hint">{t("settings.customModelsHint")}</p>
+            <label htmlFor="s-default-output-format">
+              {t("settings.defaultOutputFormat")}
+            </label>
+            <select
+              id="s-default-output-format"
+              className="pm-settings-select"
+              value={defaultOutputFormat}
+              aria-describedby="s-default-output-format-hint"
+              onChange={(event) =>
+                setDefaultOutputFormat(
+                  resolveDefaultOutputFormat(event.target.value),
+                )
+              }
+            >
+              {Object.entries(OUTPUT_FORMAT_LABELS).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <p id="s-default-output-format-hint" className="pm-hint">
+              {t("settings.defaultOutputFormatHint")}
+            </p>
             <div className="pm-settings-stream">
               <span>{t("settings.keepDraft")}</span>
               <Switch
@@ -306,7 +440,16 @@ export function SettingsModal(props: {
               </Button>
               <Button
                 variant="primary"
-                onPress={() => props.onSave(draft, videoApiKey, streamEnabled)}
+                onPress={() =>
+                  props.onSave(
+                    draft,
+                    videoApiKey,
+                    streamEnabled,
+                    resolveDefaultModel(defaultModel, usableModels),
+                    defaultOutputFormat,
+                    usableModels,
+                  )
+                }
               >
                 {t("common.save")}
               </Button>

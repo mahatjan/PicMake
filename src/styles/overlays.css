@@ -56,10 +56,10 @@
   gap: 6px;
   min-width: 0;
 }
+.pm-settings-select,
 .pm-settings-profiles select {
-  flex: 1;
   min-width: 0;
-  width: 0;
+  width: 100%;
   height: 34px;
   padding: 0 8px;
   border: 1px solid var(--pm-line-2);
@@ -70,12 +70,42 @@
   font-size: 12px;
   text-overflow: ellipsis;
 }
+.pm-settings-profiles select {
+  flex: 1;
+  width: 0;
+}
+.pm-settings-select:focus-visible,
 .pm-settings-profiles select:focus-visible {
   outline: 2px solid var(--pm-accent);
   outline-offset: 2px;
 }
 .pm-settings-profiles button {
   flex: none;
+}
+/* 自定义模型：模型 ID + 显示名 + 删除 */
+.pm-settings-model {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pm-settings-model > * {
+  min-width: 0;
+}
+.pm-settings-model > *:first-child {
+  flex: 1.4;
+  width: 0;
+}
+.pm-settings-model > *:nth-child(2) {
+  flex: 1;
+  width: 0;
+}
+.pm-settings-model button {
+  flex: none;
+}
+.pm-settings-add-model {
+  align-self: flex-start;
+  margin-top: 4px;
 }
 .pm-mbtns > * {
   flex: 1;

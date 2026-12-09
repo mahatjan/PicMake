@@ -11,7 +11,7 @@ vi.mock("../lib/image-orientation", () => ({
 }));
 
 import { toast } from "@heroui/react";
-import { db, type ImageRow } from "../db/schema";
+import { db, type HistoryRow, type ImageRow } from "../db/schema";
 import { prepareInpaintBase, readImageMeta } from "../lib/image-orientation";
 import { exportMaskPng } from "../lib/inpaint-canvas";
 import { blankMask } from "../lib/inpaint";
@@ -26,11 +26,14 @@ import { initialWorkspace, useWorkspace } from "../store/workspace";
 import {
   beginRun,
   beginSave,
+  markUnsaved,
   closeDrawing,
   initializeDraft,
   openInpaint,
   openSketch,
   patchForm,
+  rowsLoaded,
+  selectRecord,
   setConfirm,
   strokeMask,
   strokeSketch,
@@ -45,6 +48,7 @@ import {
   requestCloseInpaint,
   requestCloseSketch,
   startInpaintFromInput,
+  startInpaintFromResult,
 } from "./drawing";
 import { downloadFile } from "./export";
 
@@ -522,6 +526,42 @@ describe("startInpaintFromInput", () => {
     expect(state().drawing).toBeNull();
     expect(toast).toHaveBeenCalledWith("来源图片不可用，无法继续编辑");
   });
+});
+
+describe("后台任务不阻塞历史图片局部重绘", () => {
+  it.each(["generating", "saving", "unsaved"] as const)(
+    "后台 %s：从历史图片打开重绘画板，任务保持不变",
+    async (phase) => {
+      const base = image("history-image", 1024, 768);
+      rowsLoaded([{ id: "history", imageIds: [base.id] } as HistoryRow]);
+      beginRun({ n: 1, size: "auto" });
+      if (phase !== "generating")
+        beginSave({
+          row: { id: "background" },
+          images: [],
+          sources: [],
+        } as never);
+      if (phase === "unsaved") markUnsaved();
+      selectRecord("history");
+      const tasks = state().tasks;
+      vi.mocked(db.images.get).mockResolvedValue(base);
+      vi.mocked(readImageMeta).mockResolvedValue({
+        orientation: 1,
+        width: base.width,
+        height: base.height,
+      });
+      vi.mocked(prepareInpaintBase).mockResolvedValue({ ok: true, base });
+      startInpaintFromResult(base.id);
+      await flush();
+      expect(state().drawing).toMatchObject({
+        kind: "inpaint",
+        entry: "result",
+        base,
+      });
+      expect(state().tasks).toBe(tasks);
+      expect(state().confirm).toBeNull();
+    },
+  );
 });
 
 describe("confirmInpaint", () => {

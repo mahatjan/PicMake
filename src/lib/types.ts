@@ -1,6 +1,9 @@
 /** 核心类型定义 */
 
-export type ModelId = "flare" | "sunburst" | "gpt2" | "gpt26";
+/** 内置预设模型 */
+export type PresetModelId = "flare" | "sunburst" | "gpt2" | "gpt26";
+/** 模型 id：预设 id，或用户自己填的模型 ID（请求体里原样发送） */
+export type ModelId = PresetModelId | (string & {});
 export type Quality = "low" | "medium" | "high" | "xhigh" | "max";
 export type Background = "auto" | "transparent" | "opaque";
 export type InputFidelity = "low" | "high";
@@ -18,12 +21,26 @@ export interface ApiConfig {
   streamEnabled?: boolean;
 }
 
-export const MODEL_NAMES: Record<ModelId, string> = {
+export const MODEL_NAMES: Record<PresetModelId, string> = {
   flare: "gpt-image-2.5-flare",
   sunburst: "gpt-image-2.5-sunburst",
   gpt2: "gpt-image-2",
   gpt26: "gpt-image-2.6",
 };
+
+/** 是否内置预设模型 */
+export const isPresetModel = (id: string): id is PresetModelId =>
+  Object.hasOwn(MODEL_NAMES, id);
+
+/** 请求体里的模型名：预设映射到官方名字，自定义模型原样发送 */
+export const modelApiName = (model: ModelId): string =>
+  isPresetModel(model) ? MODEL_NAMES[model] : model;
+
+/** 用户自定义模型：id 是发给 API 的模型名，name 是可选的显示名（留空时显示 id） */
+export interface CustomModel {
+  id: string;
+  name: string;
+}
 
 /** 具体像素尺寸 */
 export type PixelSize = { w: number; h: number };

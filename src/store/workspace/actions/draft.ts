@@ -1,11 +1,18 @@
 /** 草稿迁移函数：描述与参数、输入图、选区、草图附件 */
 import type { ImageRow } from "../../../db/schema";
-import { formSize, type GenForm } from "../../../lib/params";
+import {
+  DEFAULT_FORM,
+  formSize,
+  withGenerationDefaults,
+  type GenForm,
+} from "../../../lib/params";
 import {
   MAX_INPUT_IMAGES,
   type FidelityChoice,
   type GenParams,
   type InputImage,
+  type ModelId,
+  type OutputFormat,
   type UploadIssue,
 } from "../../../lib/types";
 import { useWorkspace, type WorkspaceState } from "../index";
@@ -29,15 +36,37 @@ export const patchForm = (patch: Partial<GenForm>) =>
     draft: { ...s.draft, form: { ...s.draft.form, ...patch }, dirty: true },
   }));
 
+/** 保存生成偏好后只更新空白创作条，已有描述、附件和手动参数不被覆盖。 */
+export const applyGenerationDefaults = (model: ModelId, fmt: OutputFormat) =>
+  set((s) => {
+    const { draft } = s;
+    if (
+      draft.dirty ||
+      draft.form.prompt ||
+      draft.inputs.length ||
+      draft.readId ||
+      draft.inpaint ||
+      s.drawing
+    )
+      return s;
+    return {
+      draft: { ...draft, form: withGenerationDefaults(draft.form, model, fmt) },
+    };
+  });
+
 export const setInputFidelity = (inputFidelity: FidelityChoice) =>
   setDraft({ inputFidelity, dirty: true });
 
 /** 提交生成：请求参数已快照。keep 为真时保留描述、输入图与参数（改一改可以再生成）；
  *  否则整份草稿复位：描述清空、输入图清空、参数回到默认，下一条从空白开始 */
-export const markSubmitted = (keep: boolean) =>
+export const markSubmitted = (
+  keep: boolean,
+  defaultModel: ModelId = DEFAULT_FORM.model,
+  defaultOutputFormat: OutputFormat = DEFAULT_FORM.fmt,
+) =>
   keep
     ? set((s) => ({ draft: { ...s.draft, dirty: false } }))
-    : set(() => ({ draft: emptyDraft() }));
+    : set(() => ({ draft: emptyDraft(defaultModel, defaultOutputFormat) }));
 
 export const acceptSize = () => setDraft({ sizeAccepted: true });
 

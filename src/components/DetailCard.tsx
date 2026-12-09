@@ -4,7 +4,9 @@ import { Star, X } from "lucide-react";
 import { fmtTime } from "../i18n/format";
 import { inputName, ratioOrSize, sizeText } from "../i18n/labels";
 import { fmtDuration } from "../lib/format";
-import { MODEL_LABELS, missingSizes } from "../lib/params";
+import { modelLabel } from "../lib/models";
+import { missingSizes } from "../lib/params";
+import type { CustomModel } from "../lib/types";
 import type { DisplayGen, DisplayInput } from "../lib/view-models";
 
 /** 窄屏收起详情时的入口，点开后才出现浮卡 */
@@ -27,6 +29,8 @@ export function DetailCard(props: {
   selectedImageId: string | null;
   canEdit: boolean;
   sources: DisplayInput[];
+  /** 用户自定义模型：用于显示模型名 */
+  customModels: CustomModel[];
   onViewSource: (id: string) => void;
   onDownload: () => void;
   onCopyPrompt: () => void;
@@ -90,7 +94,7 @@ export function DetailCard(props: {
       </header>
       <div className="pm-detail-chips">
         <span className="pm-detail-chip">
-          {t("detail.model")} <b>{MODEL_LABELS[p.model]}</b>
+          {t("detail.model")} <b>{modelLabel(p.model, props.customModels)}</b>
         </span>
         {sizes ? (
           <span className="pm-detail-chip sizes">

@@ -3,6 +3,19 @@ import type { EditSubmission, GenParams, ImageRequestResult } from "./types";
 import type { HistoryRow, ImageRow } from "../db/schema";
 import { uuid } from "./uuid";
 
+/** GIF 请求自动补充动图指令；保留原参数，已有同一句前缀时不重复添加。 */
+export function withGifPromptPrefix(
+  params: GenParams,
+  prefix: string,
+): GenParams {
+  if (
+    params.outputFormat !== "gif" ||
+    params.prompt.trimStart().startsWith(prefix)
+  )
+    return params;
+  return { ...params, prompt: `${prefix}，${params.prompt}` };
+}
+
 export interface PreparedGeneration {
   row: HistoryRow;
   images: ImageRow[];

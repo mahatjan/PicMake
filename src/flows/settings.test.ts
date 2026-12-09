@@ -4,14 +4,21 @@ vi.mock("@heroui/react", () => ({ toast: vi.fn() }));
 vi.mock("../api/client", () => ({ testConnection: vi.fn() }));
 const saveApiProfiles = vi.fn();
 vi.mock("../store/settings", () => ({
-  useSettings: { getState: () => ({ saveApiProfiles }) },
+  useSettings: {
+    getState: () => ({
+      saveApiProfiles,
+      defaultModel: "flare",
+      defaultOutputFormat: "png",
+      customModels: [],
+    }),
+  },
 }));
 
 import { toast } from "@heroui/react";
 import { testConnection as requestModels } from "../api/client";
 import { ApiError } from "../lib/types";
 import { initialWorkspace, useWorkspace } from "../store/workspace";
-import { openSettings } from "../store/workspace/actions";
+import { openSettings, patchForm } from "../store/workspace/actions";
 import { saveSettings, testConnection } from "./settings";
 
 beforeEach(() => {
@@ -30,10 +37,33 @@ describe("saveSettings", () => {
       ],
       activeApiProfileId: "a",
     };
-    saveSettings(draft, "video-token", false);
-    expect(saveApiProfiles).toHaveBeenCalledWith(draft, "video-token", false);
+    saveSettings(draft, "video-token", false, "gpt26", "webp", [
+      { id: "gpt-image-1", name: "我的模型" },
+    ]);
+    expect(saveApiProfiles).toHaveBeenCalledWith(
+      draft,
+      "video-token",
+      false,
+      "gpt26",
+      "webp",
+      [{ id: "gpt-image-1", name: "我的模型" }],
+    );
+    expect(useWorkspace.getState().draft.form.model).toBe("gpt26");
+    expect(useWorkspace.getState().draft.form.fmt).toBe("webp");
     expect(useWorkspace.getState().view.settingsOpen).toBe(false);
     expect(toast).toHaveBeenCalledWith("设置已保存");
+  });
+
+  it("保存默认模型不覆盖用户已有草稿", () => {
+    patchForm({ prompt: "正在写的描述", model: "sunburst" });
+    const draft = useWorkspace.getState().draft;
+    saveSettings(
+      { apiProfiles: [], activeApiProfileId: "a" },
+      "",
+      true,
+      "gpt26",
+    );
+    expect(useWorkspace.getState().draft).toBe(draft);
   });
 
   it("配置未保存时保持弹窗打开，不提示成功", () => {

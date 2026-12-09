@@ -19,10 +19,12 @@ import type {
   MissingResource,
   ModelId,
   PixelSize,
+  PresetModelId,
   SizeSpec,
   SketchOrigin,
   UploadIssue,
 } from "../lib/types";
+import { isPresetModel } from "../lib/types";
 import type { InputNaming } from "../lib/view-models";
 import type { DraftIssue } from "../lib/workspace-rules";
 import { errorHint } from "./errors";
@@ -83,16 +85,16 @@ export function sizeCaption(size: PixelSize): string {
 export const ratioLabel = (id: RatioId, t: TFunction): string =>
   id === "auto" ? t("common.auto") : id;
 
-/** 模型 chip 值后面的短标签：2.5 的两个变体按速度/画质定位，无此定位的模型不显示 */
-const MODEL_SUFFIX: Record<ModelId, "modelFast" | "modelDetailed" | null> = {
+/** 模型 chip 值后面的短标签：2.5 的两个变体按速度/画质定位，无此定位的模型（含自定义）不显示 */
+const MODEL_SUFFIX: Partial<
+  Record<PresetModelId, "modelFast" | "modelDetailed">
+> = {
   flare: "modelFast",
   sunburst: "modelDetailed",
-  gpt2: null,
-  gpt26: null,
 };
 
 export const modelSuffix = (model: ModelId, t: TFunction): string | null => {
-  const key = MODEL_SUFFIX[model];
+  const key = isPresetModel(model) ? MODEL_SUFFIX[model] : undefined;
   return key ? t(`params.${key}`) : null;
 };
 

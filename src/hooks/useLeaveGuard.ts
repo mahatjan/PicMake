@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 /** active 期间关闭或刷新页面时，让浏览器弹出原生的离开确认。
- *  生成与保存还没结束时离开，已经付费的结果会丢；只在这个区间监听，结束即移除 */
+ *  active 由调用方按进行中操作或未保存内容决定，解除保护后移除监听。 */
 export function useLeaveGuard(active: boolean) {
   useEffect(() => {
     if (!active) return;

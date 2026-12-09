@@ -5,10 +5,13 @@
 import { useMemo } from "react";
 import { Gallery, type GalleryTask } from "../components/Gallery";
 import { cancelGenerate, retryTask } from "../flows/generate";
+import { downloadHistory } from "../flows/export";
 import { selectHistory } from "../flows/navigation";
 import { useBlobUrls } from "../hooks/useBlobUrls";
+import { useDownloadUrl } from "../hooks/useDownloadUrl";
 import type { WorkspaceAssets } from "../hooks/useWorkspaceAssets";
 import { useWorkspace } from "../store/workspace";
+import { useSettings } from "../store/settings";
 import { dismissFailed } from "../store/workspace/actions";
 import {
   selectGallery,
@@ -16,17 +19,20 @@ import {
 } from "../store/workspace/selectors";
 
 export function GalleryArea({ assets }: { assets: WorkspaceAssets }) {
+  const noImageMode = useSettings((s) => s.galleryNoImageMode);
+  const setNoImageMode = useSettings((s) => s.setGalleryNoImageMode);
+  const downloadUrl = useDownloadUrl();
   const gallery = useWorkspace(selectGallery);
   const recent = useWorkspace((s) => s.history.recent);
   const tasks = useWorkspace((s) => s.tasks);
   const blobs = useMemo(
     () =>
       tasks.map((task) =>
-        task.run.phase === "generating"
+        !noImageMode && task.run.phase === "generating"
           ? (task.run.partial?.blob ?? null)
           : null,
       ),
-    [tasks],
+    [tasks, noImageMode],
   );
   const partialUrls = useBlobUrls(blobs);
   // 创作条里传了输入图也算有内容：画廊继续留着，不换成舞台上的空状态引导
@@ -76,6 +82,9 @@ export function GalleryArea({ assets }: { assets: WorkspaceAssets }) {
       rows={rows ?? []}
       urlOf={urlOf}
       tasks={cards}
+      noImageMode={noImageMode}
+      onNoImageModeChange={setNoImageMode}
+      onSave={(id) => downloadHistory(id, downloadUrl)}
       onCancel={cancelGenerate}
       onRetry={retryTask}
       onDismiss={dismissFailed}

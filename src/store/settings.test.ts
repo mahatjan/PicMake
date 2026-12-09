@@ -3,7 +3,7 @@ import { useSettings } from "./settings";
 
 const { values } = vi.hoisted(() => {
   const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
+  const storage = {
     getItem: (name: string) => values.get(name) ?? null,
     setItem: (name: string, value: string) => {
       values.set(name, value);
@@ -11,7 +11,10 @@ const { values } = vi.hoisted(() => {
     removeItem: (name: string) => {
       values.delete(name);
     },
-  });
+  };
+  // zustand persist 默认读 window.localStorage：node 环境下没有 window，两个都要补
+  vi.stubGlobal("localStorage", storage);
+  vi.stubGlobal("window", { localStorage: storage });
   return { values };
 });
 const initial = useSettings.getState();
@@ -35,6 +38,7 @@ describe("配置保存与恢复", () => {
           { apiProfiles, activeApiProfileId: "b" },
           "video-token",
           false,
+          "gpt26",
         ),
     ).toBe(true);
     expect(useSettings.getState()).toMatchObject({
@@ -44,6 +48,7 @@ describe("配置保存与恢复", () => {
       apiKey: "Bkey",
       videoApiKey: "video-token",
       streamEnabled: false,
+      defaultModel: "gpt26",
     });
     expect([...values.keys()]).toEqual(["PicMake-settings"]);
     // 模拟下次加载时从同一存储键恢复，而不是依赖内存状态。
@@ -57,6 +62,7 @@ describe("配置保存与恢复", () => {
       apiKey: "Bkey",
       videoApiKey: "video-token",
       streamEnabled: false,
+      defaultModel: "gpt26",
     });
   });
 
@@ -83,8 +89,64 @@ describe("配置保存与恢复", () => {
       theme: "dark",
       videoApiKey: "video-key",
       streamEnabled: true,
+      defaultModel: "flare",
     });
     expect(useSettings.getState().apiProfiles[0].apiKey).toBe("legacy-key");
+  });
+
+  it("无效的默认模型回退产品默认值", async () => {
+    values.set(
+      "PicMake-settings",
+      JSON.stringify({ version: 0, state: { defaultModel: "removed-model" } }),
+    );
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().defaultModel).toBe("flare");
+  });
+
+  it("自定义模型随设置保存并恢复，默认模型可以指向它", async () => {
+    const apiProfiles = [
+      { id: "a", name: "A", baseUrl: "https://a.com", apiKey: "Akey" },
+    ];
+    expect(
+      useSettings
+        .getState()
+        .saveApiProfiles(
+          { apiProfiles, activeApiProfileId: "a" },
+          "",
+          true,
+          "gpt-image-1",
+          "png",
+          [
+            { id: "gpt-image-1", name: "我的模型" },
+            { id: "", name: "空 ID 不保存" },
+          ],
+        ),
+    ).toBe(true);
+    expect(useSettings.getState()).toMatchObject({
+      customModels: [{ id: "gpt-image-1", name: "我的模型" }],
+      defaultModel: "gpt-image-1",
+    });
+
+    const saved = values.get("PicMake-settings")!;
+    useSettings.setState(initial, true);
+    values.set("PicMake-settings", saved);
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState()).toMatchObject({
+      customModels: [{ id: "gpt-image-1", name: "我的模型" }],
+      defaultModel: "gpt-image-1",
+    });
+  });
+
+  it("默认模型指向已删除的自定义模型时回退产品默认值", async () => {
+    values.set(
+      "PicMake-settings",
+      JSON.stringify({
+        version: 0,
+        state: { defaultModel: "gpt-image-1", customModels: [] },
+      }),
+    );
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().defaultModel).toBe("flare");
   });
 
   it("活动配置不存在时拒绝保存，保持现有状态和持久化数据", () => {

@@ -1,7 +1,8 @@
 /** 首页作品画廊：按时间倒序的记录网格，纯展示；每个并行任务各有一张生成卡，
  *  多尺寸在卡内列出各比例的进度与失败原因；点一项即打开该记录的详情页 */
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, X } from "lucide-react";
+import { AlertTriangle, Download, Eye, ImageOff, X } from "lucide-react";
 import { DotsWave } from "./DotsWave";
 import type { HistoryRow } from "../db/schema";
 import { errorTitle } from "../i18n/errors";
@@ -46,6 +47,9 @@ export function Gallery(props: {
   /** 某张图的 URL（内存里刚保存的结果优先，其次列表里的首图缩略图）；取不到时只留占位底色 */
   urlOf: (imageId: string) => string | undefined;
   tasks: GalleryTask[];
+  noImageMode: boolean;
+  onNoImageModeChange: (enabled: boolean) => void;
+  onSave: (id: string) => Promise<void>;
   onCancel: (id: string) => void;
   /** 重试失败的任务：用同一份请求重新发一次 */
   onRetry: (id: string) => void;
@@ -54,8 +58,21 @@ export function Gallery(props: {
   onOpen: (id: string) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const [savingIds, setSavingIds] = useState<string[]>([]);
+  const save = async (id: string) => {
+    if (savingIds.includes(id)) return;
+    setSavingIds((ids) => [...ids, id]);
+    try {
+      await props.onSave(id);
+    } finally {
+      setSavingIds((ids) => ids.filter((savingId) => savingId !== id));
+    }
+  };
   return (
-    <section className="pm-gal" aria-label={t("gallery.label")}>
+    <section
+      className={"pm-gal" + (props.noImageMode ? " is-no-image" : "")}
+      aria-label={t("gallery.label")}
+    >
       <div className="pm-gal-h">
         <b>{t("gallery.title")}</b>
         <span>
@@ -63,6 +80,16 @@ export function Gallery(props: {
             count: props.rows.length + props.tasks.length,
           })}
         </span>
+        <button
+          type="button"
+          className="pm-gal-mode"
+          aria-pressed={props.noImageMode}
+          title={t("gallery.noImageModeHint")}
+          onClick={() => props.onNoImageModeChange(!props.noImageMode)}
+        >
+          <ImageOff size={15} aria-hidden="true" />
+          {t("gallery.noImageMode")}
+        </button>
       </div>
       <ul className="pm-gal-grid">
         {props.tasks.map((task) => (
@@ -91,7 +118,7 @@ export function Gallery(props: {
                     <span>{errorTitle(task.failure, t)}</span>
                   </span>
                 </div>
-              ) : (
+              ) : props.noImageMode ? null : (
                 <div className="pm-gal-thumb">
                   <div
                     className={
@@ -177,34 +204,75 @@ export function Gallery(props: {
           </li>
         ))}
         {props.rows.map((row) => {
-          const url = props.urlOf(row.imageIds[0]);
+          const url = props.noImageMode
+            ? undefined
+            : props.urlOf(row.imageIds[0]);
           const meta = `${fmtTime(row.createdAt, i18n)} · ${t("count.images", {
             count: row.imageIds.length,
           })}`;
           return (
             <li key={row.id}>
-              <button
-                type="button"
-                className="pm-gal-card"
-                onClick={() => props.onOpen(row.id)}
-              >
-                {url ? (
-                  <img
-                    src={url}
-                    alt={row.prompt}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ) : (
-                  <span className="pm-gal-ph" aria-hidden="true" />
-                )}
-                <span className="pm-gal-txt">
-                  <span className="pm-gal-p" title={row.prompt}>
-                    {row.prompt}
+              {props.noImageMode ? (
+                <div className="pm-gal-card is-text">
+                  <div className="pm-gal-txt">
+                    <span className="pm-gal-p" title={row.prompt}>
+                      {row.prompt}
+                    </span>
+                    <span className="pm-gal-meta">{meta}</span>
+                  </div>
+                  <div className="pm-gal-record-actions">
+                    <button
+                      type="button"
+                      className="pm-gal-action"
+                      disabled={savingIds.includes(row.id)}
+                      aria-busy={savingIds.includes(row.id)}
+                      aria-label={t("gallery.saveRecord", {
+                        prompt: row.prompt,
+                      })}
+                      onClick={() => void save(row.id)}
+                    >
+                      <Download size={14} aria-hidden="true" />
+                      {savingIds.includes(row.id)
+                        ? t("gallery.downloading")
+                        : t("common.save")}
+                    </button>
+                    <button
+                      type="button"
+                      className="pm-gal-action"
+                      aria-label={t("gallery.previewRecord", {
+                        prompt: row.prompt,
+                      })}
+                      onClick={() => props.onOpen(row.id)}
+                    >
+                      <Eye size={14} aria-hidden="true" />
+                      {t("gallery.preview")}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="pm-gal-card"
+                  onClick={() => props.onOpen(row.id)}
+                >
+                  {url ? (
+                    <img
+                      src={url}
+                      alt={row.prompt}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <span className="pm-gal-ph" aria-hidden="true" />
+                  )}
+                  <span className="pm-gal-txt">
+                    <span className="pm-gal-p" title={row.prompt}>
+                      {row.prompt}
+                    </span>
+                    <span className="pm-gal-meta">{meta}</span>
                   </span>
-                  <span className="pm-gal-meta">{meta}</span>
-                </span>
-              </button>
+                </button>
+              )}
             </li>
           );
         })}

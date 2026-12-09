@@ -1,13 +1,20 @@
 /** actions 内部共用：写入助手与跨切片的纯计算；不经 index.ts 对外导出 */
 import type { ImageRow } from "../../../db/schema";
 import { inpaintTargetSize } from "../../../lib/inpaint";
-import { DEFAULT_FORM, paramsToForm, withoutMulti } from "../../../lib/params";
+import {
+  DEFAULT_FORM,
+  paramsToForm,
+  withGenerationDefaults,
+  withoutMulti,
+} from "../../../lib/params";
 import {
   type GenParams,
   type InpaintDraft,
   type InpaintEntry,
   type InputImage,
   type MaskImage,
+  type ModelId,
+  type OutputFormat,
 } from "../../../lib/types";
 import { useWorkspace, type WorkspaceState } from "../index";
 
@@ -23,9 +30,20 @@ export function freshDraft(
   current: WorkspaceState["draft"],
   params?: GenParams,
   inputs: InputImage[] = [],
+  defaultModel: ModelId = current.form.model,
+  defaultOutputFormat: OutputFormat = current.form.fmt,
 ): WorkspaceState["draft"] {
   return {
-    form: params ? paramsToForm(params) : { ...current.form, prompt: "" },
+    form: params
+      ? paramsToForm(params)
+      : {
+          ...withGenerationDefaults(
+            current.form,
+            defaultModel,
+            defaultOutputFormat,
+          ),
+          prompt: "",
+        },
     inputs,
     inpaint: null,
     sizeAccepted: false,
@@ -37,9 +55,12 @@ export function freshDraft(
 }
 
 /** 空草稿：描述、输入图与参数全部回到默认（提交后不保留时用） */
-export function emptyDraft(): WorkspaceState["draft"] {
+export function emptyDraft(
+  model: ModelId = DEFAULT_FORM.model,
+  fmt: OutputFormat = DEFAULT_FORM.fmt,
+): WorkspaceState["draft"] {
   return {
-    form: { ...DEFAULT_FORM },
+    form: withGenerationDefaults(DEFAULT_FORM, model, fmt),
     inputs: [],
     inpaint: null,
     sizeAccepted: false,

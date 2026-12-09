@@ -16,6 +16,11 @@ export const en = {
     followSystem: "Follow system",
   },
 
+  generation: {
+    // 固定的模型指令，按产品要求在所有界面语言下保持一致，不作为界面文案展示。
+    gifPromptPrefix: "生成一张流畅的GIF动图",
+  },
+
   count: {
     images_one: "{{count}} image",
     images_other: "{{count}} images",
@@ -59,6 +64,22 @@ export const en = {
     streamEnabled: "Enable streaming",
     streamHint:
       "Preview images as they generate. Turn off if your provider does not support streaming, and wait for the full result. Applies to generation, editing and inpainting.",
+    defaultModel: "Default image model",
+    defaultModelHint:
+      "After saving, used for an empty create bar, new creations and resets after submitting. Existing drafts and models reused from history are kept.",
+    presetModels: "Built-in models",
+    customModels: "Custom models",
+    addModel: "Add model",
+    removeModel: "Remove model",
+    modelId: "Model ID",
+    modelIdPlaceholder: "e.g. gpt-image-1",
+    modelName: "Display name",
+    modelNamePlaceholder: "Optional",
+    customModelsHint:
+      "The model ID is the name sent to the API; the display name is optional and falls back to the ID. Added models appear in the default model list and in the create bar. Entries with an empty ID are not saved.",
+    defaultOutputFormat: "Default output format",
+    defaultOutputFormatHint:
+      "After saving, used for an empty create bar, new creations and resets after submitting. Existing drafts and formats reused from history are kept. Adjust GIF frame count and interval in the create bar.",
     keepDraft: "Keep create bar contents after submitting",
     keepDraftHint:
       "Off (default): the prompt, reference images and parameters are cleared after each submission, so the next one starts blank. On: everything is kept, so you can tweak it and generate again.",
@@ -110,6 +131,13 @@ export const en = {
   gallery: {
     label: "Creation gallery",
     title: "History",
+    noImageMode: "No-image mode",
+    noImageModeHint:
+      "Turn off automatic image previews. View images by selecting Preview.",
+    preview: "Preview",
+    previewRecord: "Preview creation: {{prompt}}",
+    saveRecord: "Save all images from this creation: {{prompt}}",
+    downloading: "Saving…",
     count_one: "{{count}} creation",
     count_other: "{{count}} creations",
     generatingCard: "Creating a new image",
@@ -251,6 +279,7 @@ export const en = {
     modelSunburstDesc: "Finer detail and text rendering, slower",
     modelGpt2: "GPT Image 2",
     modelGpt2Desc: "The generation before 2.5",
+    modelRemoved: "No longer in your custom model list",
     ratioAndBase: "Ratio and base resolution",
     ratio: "Aspect ratio",
     baseRes: "Base resolution",

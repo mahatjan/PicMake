@@ -10,7 +10,12 @@ import type {
   DisplayInput,
   InpaintBarInfo,
 } from "../../lib/view-models";
-import type { FidelityChoice, UploadIssue } from "../../lib/types";
+import type {
+  FidelityChoice,
+  CustomModel,
+  ModelId,
+  UploadIssue,
+} from "../../lib/types";
 import { MAX_INPUT_IMAGES } from "../../lib/types";
 import { BarChip } from "./BarChip";
 
@@ -22,6 +27,9 @@ import { ParamChips } from "./ParamChips";
 /** ── full 态：附件 + 输入 + 参数 chips ── */
 interface FullBarProps {
   form: GenForm;
+  defaultModel: ModelId;
+  /** 用户自定义模型 */
+  customModels: CustomModel[];
   customValid: boolean;
   images: DisplayInput[];
   inputFidelity: FidelityChoice;
@@ -246,6 +254,8 @@ function FullBar(props: FullBarProps) {
         </BarChip>
         <ParamChips
           form={f}
+          defaultModel={props.defaultModel}
+          customModels={props.customModels}
           customValid={props.customValid}
           sketchSize={props.sketchSize}
           editing={editing}
@@ -300,7 +310,12 @@ export function CreateBar(
     >
       {(generating || mode === "full") && <FullBar {...full} />}
       {state === "mini" && (
-        <MiniBar form={full.form} disabled={full.reading} onExpand={onExpand} />
+        <MiniBar
+          form={full.form}
+          customModels={full.customModels}
+          disabled={full.reading}
+          onExpand={onExpand}
+        />
       )}
       {state === "complete" && done && (
         <DoneBar

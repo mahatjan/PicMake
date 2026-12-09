@@ -97,6 +97,22 @@ describe("生成生命周期", () => {
     expect(state().draft.dirty).toBe(false);
   });
 
+  it("提交后重置使用用户默认模型，保留草稿时仍沿用本次模型", () => {
+    patchForm({ prompt: "猫", model: "sunburst" });
+    markSubmitted(true, "gpt26");
+    expect(state().draft.form.model).toBe("sunburst");
+    markSubmitted(false, "gpt26");
+    expect(state().draft.form).toEqual({ ...DEFAULT_FORM, model: "gpt26" });
+  });
+
+  it("新建重置使用用户默认模型，复用历史参数仍使用历史模型", () => {
+    patchForm({ prompt: "猫", model: "sunburst" });
+    resetWorkspace(null, "gpt26");
+    expect(state().draft.form.model).toBe("gpt26");
+    initializeDraft({ ...params, model: "gpt2" });
+    expect(state().draft.form.model).toBe("gpt2");
+  });
+
   it("beginRun：只能从 idle 进入；清空选中、完成标记、过渡结果与查看状态，保留返回目标与草稿", () => {
     finishSave(prepared("old"));
     setReturnId("src");

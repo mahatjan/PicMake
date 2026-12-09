@@ -16,6 +16,10 @@ export const zhCN = {
     followSystem: "跟随系统",
   },
 
+  generation: {
+    gifPromptPrefix: "生成一张流畅的GIF动图",
+  },
+
   /** 带数量的名词短语，供其他文案嵌入 */
   count: {
     images_one: "{{count}} 张",
@@ -60,6 +64,22 @@ export const zhCN = {
     streamEnabled: "启用流式响应",
     streamHint:
       "开启后可逐步预览图片；服务商不支持时请关闭，等待完整结果。适用于生图、编辑和局部重绘。",
+    defaultModel: "默认生图模型",
+    defaultModelHint:
+      "保存后用于空白创作条、新建及提交后重置；已有草稿和历史作品复用的模型不受影响。",
+    presetModels: "内置模型",
+    customModels: "自定义模型",
+    addModel: "添加模型",
+    removeModel: "删除模型",
+    modelId: "模型 ID",
+    modelIdPlaceholder: "如 gpt-image-1",
+    modelName: "显示名",
+    modelNamePlaceholder: "可留空",
+    customModelsHint:
+      "模型 ID 是发给 API 的名字，显示名可留空（留空时显示 ID）。添加后可在默认模型和创作条的模型列表里选择；ID 为空的条目不会保存。",
+    defaultOutputFormat: "默认输出类型",
+    defaultOutputFormatHint:
+      "保存后用于空白创作条、新建及提交后重置；已有草稿和历史作品复用的输出类型不受影响。GIF 的帧数与帧间隔可在创作条调整。",
     keepDraft: "提交后保留创作条内容",
     keepDraftHint:
       "关闭时（默认）：提交后清空画面描述、参考图与参数，下一条从空白开始。打开时：全部保留，方便改一改再生成。",
@@ -108,6 +128,12 @@ export const zhCN = {
   gallery: {
     label: "作品画廊",
     title: "历史记录",
+    noImageMode: "无图模式",
+    noImageModeHint: "关闭自动图片预览，仅在点击预览时查看图片",
+    preview: "预览",
+    previewRecord: "预览作品：{{prompt}}",
+    saveRecord: "保存该作品的全部图片：{{prompt}}",
+    downloading: "保存中…",
     count_one: "共 {{count}} 件作品",
     count_other: "共 {{count}} 件作品",
     generatingCard: "新作品生成中",
@@ -243,6 +269,7 @@ export const zhCN = {
     modelSunburstDesc: "细节与文字渲染更强，速度较慢",
     modelGpt2: "GPT Image 2",
     modelGpt2Desc: "2.5 的上一代模型",
+    modelRemoved: "已不在自定义模型列表里",
     ratioAndBase: "比例与基准",
     ratio: "比例",
     baseRes: "基准分辨率",
