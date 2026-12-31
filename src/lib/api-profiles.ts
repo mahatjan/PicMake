@@ -5,6 +5,8 @@ export interface ApiProfile {
   name: string;
   baseUrl: string;
   apiKey: string;
+  /** 旧配置缺省开启，关闭时保留用户填写的基础路径。 */
+  appendV1?: boolean;
 }
 
 export interface ApiProfilesDraft {
@@ -22,12 +24,15 @@ export function apiProfilesPatch(draft: ApiProfilesDraft) {
     ...draft,
     baseUrl: active.baseUrl,
     apiKey: active.apiKey,
+    appendV1: active.appendV1 ?? true,
   };
 }
 
 /** 兼容只有一组地址和 Key 的旧设置；失效的选中 id 回退到首条。 */
 export function restoreApiProfiles(
-  saved: Partial<ApiProfilesDraft & { baseUrl: string; apiKey: string }>,
+  saved: Partial<
+    ApiProfilesDraft & { baseUrl: string; apiKey: string; appendV1: boolean }
+  >,
 ) {
   const apiProfiles = saved.apiProfiles?.length
     ? saved.apiProfiles
@@ -37,6 +42,7 @@ export function restoreApiProfiles(
           name: "",
           baseUrl: saved.baseUrl ?? DEFAULT_BASE_URL,
           apiKey: saved.apiKey ?? "",
+          ...(saved.appendV1 !== undefined ? { appendV1: saved.appendV1 } : {}),
         },
       ];
   const activeApiProfileId = apiProfiles.some(

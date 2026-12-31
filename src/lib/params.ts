@@ -87,7 +87,7 @@ export interface GenForm {
 export const DEFAULT_FORM: GenForm = {
   model: DEFAULT_MODEL_ID,
   prompt: "",
-  ratio: "3:2",
+  ratio: "3:4",
   base: "1k",
   cw: "",
   ch: "",
@@ -210,7 +210,7 @@ export function formToParams(f: GenForm): GenParams {
 
 /* ── 多比例：表单状态转换（返回补丁，经 patchForm 写入） ── */
 
-/** 开关多比例。开启：当前是某个预设比例就保持选中，是「自动」或自定义宽高就改选默认比例 3:2；
+/** 开关多比例。开启：当前是某个预设比例就保持选中，是「自动」或自定义宽高就改选默认比例 3:4；
  *  关闭：只保留所选比例里顺序最靠前的一个，回到单选 */
 export function multiPatch(f: GenForm, on: boolean): Partial<GenForm> {
   if (on === f.multi) return {};

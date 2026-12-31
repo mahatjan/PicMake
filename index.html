@@ -2,12 +2,17 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" sizes="180x180" href="./dist/favicon.png" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="180x180"
+      href="./dist/favicon.png"
+    />
     <link rel="apple-touch-icon" sizes="180x180" href="./dist/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
     <meta
@@ -16,11 +21,11 @@
     />
     <!-- 主屏幕状态栏不透明、深色字，浅色页面上才读得清。重新添加到主屏幕后生效 -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="PicMake" />
+    <meta name="apple-mobile-web-app-title" content="Rassam" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#f7f8f9" />
-    <title>AiTools</title>
+    <meta name="theme-color" content="#ffffff" />
+    <title>Rassam</title>
     <script>
       // 主题防闪烁：先于首帧把 .dark 落到 <html>（偏好存于 PicMake-settings，默认跟随系统）
       (() => {
@@ -40,8 +45,8 @@
             matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.classList.toggle("dark", dark);
         document.querySelector('meta[name="theme-color"]').content = dark
-          ? "#0e0f11"
-          : "#f7f8f9";
+          ? "#121212"
+          : "#ffffff";
       })();
     </script>
   </head>

@@ -13,19 +13,13 @@ import type {
 
 /** 固定色板（id 对应 i18n 资源 sketch.colors.*，用于无障碍名称；hex 为实际绘画颜色，不随主题） */
 export const SKETCH_PALETTE = [
-  { id: "black", hex: "#1A1A1A" },
-  { id: "gray", hex: "#6B7280" },
-  { id: "brown", hex: "#7C4A1E" },
-  { id: "red", hex: "#E53935" },
-  { id: "orange", hex: "#F4772E" },
-  { id: "amber", hex: "#F5A623" },
-  { id: "green", hex: "#2E9E4F" },
-  { id: "teal", hex: "#1B8A7A" },
-  { id: "sky", hex: "#26A9E0" },
-  { id: "blue", hex: "#2E6FE8" },
-  { id: "indigo", hex: "#4F46E5" },
-  { id: "purple", hex: "#8B2FD6" },
-  { id: "magenta", hex: "#D6247A" },
+  { id: "ink", hex: "#25292E" },
+  { id: "slate", hex: "#5F707C" },
+  { id: "mist", hex: "#AED7D9" },
+  { id: "sage", hex: "#8CA187" },
+  { id: "clay", hex: "#D69C6A" },
+  { id: "amber", hex: "#F1BC71" },
+  { id: "paper", hex: "#FFFFFF" },
 ] as const;
 
 export type SketchColorId = (typeof SKETCH_PALETTE)[number]["id"];

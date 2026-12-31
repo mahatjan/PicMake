@@ -9,6 +9,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { DetailCard, DetailToggle } from "../components/DetailCard";
 import { Carousel } from "../components/overlays/Carousel";
 import { Lightbox } from "../components/overlays/Lightbox";
+import { ResultView } from "../components/h5/ResultView";
 import { Stage } from "../components/Stage";
 import { copyPrompt, downloadAll, downloadImage } from "../flows/export";
 import { openGifFromImage } from "../flows/gif";
@@ -18,8 +19,9 @@ import {
   openViewMask,
   startInpaintFromResult,
 } from "../flows/drawing";
-import { cancelGenerate } from "../flows/generate";
+import { cancelGenerate, regenerate } from "../flows/generate";
 import {
+  addAsReference,
   adjustInpaint,
   deleteRecord,
   editImage,
@@ -46,6 +48,7 @@ import {
   openLightbox,
   setFocusIdx,
   setPreviewId,
+  viewRecord,
 } from "../store/workspace/actions";
 import {
   selectCanWheelSwitch,
@@ -136,6 +139,42 @@ export function ResultArea({ assets }: { assets: WorkspaceAssets }) {
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, [wheelEnabled]);
+
+  // H5 全屏结果页：选中已保存记录且不在生成中
+  if (onDetail && display && !gen) {
+    return (
+      <ResultView
+        key={display.row.id}
+        display={display}
+        customModels={customModels}
+        canEdit={canEdit}
+        onBack={() => viewRecord(null)}
+        onToggleStar={() => toggleStar(display.row.id)}
+        onTweak={() => reuseParams(display.row.id)}
+        onAgain={() => {
+          regenerate(display.row.id);
+          viewRecord(null);
+        }}
+        onDownload={(imageId) => {
+          const index = display.images.findIndex(
+            (image) => image.id === imageId,
+          );
+          if (index >= 0) downloadImage(display, index);
+        }}
+        onCopyPrompt={() => copyPrompt(display.row.prompt)}
+        onUseAsRef={(imageId) => addAsReference(imageId)}
+        onInpaint={startInpaintFromResult}
+        onEdit={editImage}
+        onToVideo={(imageId) => void openVideoFromImage(imageId)}
+        onToGif={(imageId) => void openGifFromImage(imageId)}
+        onDelete={() => deleteRecord(display.row.id)}
+        onViewMask={display.row.inpaint ? openViewMask : undefined}
+        onAdjustInpaint={
+          display.row.inpaint ? () => adjustInpaint(display.row.id) : undefined
+        }
+      />
+    );
+  }
 
   return (
     <>

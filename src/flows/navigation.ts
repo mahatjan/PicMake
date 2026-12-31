@@ -257,12 +257,13 @@ export function toggleStar(id: string) {
   void toggleStarRow(id);
 }
 
-/** 设为参考图：把展示记录中选中的那张（或第一张）追加为输入，不打断当前草稿 */
-export function addAsReference() {
+/** 设为参考图：把指定图片（缺省为展示记录中选中的那张或第一张）追加为输入，不打断当前草稿 */
+export function addAsReference(targetImageId?: string) {
   const state = useWorkspace.getState();
   const row = selectDisplayRow(state);
   if (selectDisplayRun(state).phase !== "idle" || !row) return;
-  const imageId = selectSelectedImageId(state) ?? row.imageIds[0] ?? null;
+  const imageId =
+    targetImageId ?? selectSelectedImageId(state) ?? row.imageIds[0] ?? null;
   if (!imageId) return;
   const added = appendExisting(imageId, row.id);
   if (added === "too-many") toast(errorHint("too-many-images", t));

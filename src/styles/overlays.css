@@ -8,13 +8,13 @@
   animation: none;
 }
 .pm-modal {
-  width: min(400px, 92vw);
-  max-height: 86vh;
+  width: min(440px, calc(100vw - 48px));
+  max-height: min(82vh, 760px);
   overflow-y: auto;
   background: var(--pm-panel-solid);
   border: 1px solid var(--pm-line);
   border-radius: 14px;
-  padding: 20px;
+  padding: 24px;
   box-shadow: var(--pm-shadow-lg);
   display: flex;
   flex-direction: column;

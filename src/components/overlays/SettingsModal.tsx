@@ -42,6 +42,7 @@ interface TestResult {
 type TestConn = (
   baseUrl: string,
   apiKey: string,
+  appendV1: boolean,
 ) => Promise<TestResult | { ok: false; kind: ApiErrorKind }>;
 
 /** 连接测试的结果：存数据，文案渲染时按当前语言生成 */
@@ -89,9 +90,11 @@ export function SettingsModal(props: {
   const activeProfile = draft.apiProfiles.find(
     (profile) => profile.id === draft.activeApiProfileId,
   )!;
-  const { baseUrl, apiKey } = activeProfile;
+  const { baseUrl, apiKey, appendV1 = true } = activeProfile;
   const patchProfile = (
-    patch: Partial<Pick<ApiProfile, "name" | "baseUrl" | "apiKey">>,
+    patch: Partial<
+      Pick<ApiProfile, "name" | "baseUrl" | "apiKey" | "appendV1">
+    >,
   ) =>
     setDraft((current) => ({
       ...current,
@@ -119,13 +122,15 @@ export function SettingsModal(props: {
     profileId: string;
     baseUrl: string;
     apiKey: string;
+    appendV1: boolean;
     outcome: Outcome;
   } | null>(null);
-  // 只展示当前地址和 Key 的测试结果，忽略切换配置或编辑后返回的过期结果。
+  // 只展示当前地址、Key 和路径设置的测试结果，忽略编辑后返回的过期结果。
   const outcome =
     tested?.profileId === activeProfile.id &&
     tested.baseUrl === baseUrl &&
-    tested.apiKey === apiKey
+    tested.apiKey === apiKey &&
+    tested.appendV1 === appendV1
       ? tested.outcome
       : null;
 
@@ -193,6 +198,7 @@ export function SettingsModal(props: {
                     }),
                     baseUrl: DEFAULT_BASE_URL,
                     apiKey: "",
+                    appendV1: true,
                   };
                   setDraft((current) => ({
                     apiProfiles: [...current.apiProfiles, profile],
@@ -241,6 +247,15 @@ export function SettingsModal(props: {
               onChange={(e) => patchProfile({ baseUrl: e.target.value })}
             />
             <p className="pm-hint">{t("settings.baseUrlHint")}</p>
+            <div className="pm-settings-stream">
+              <span>{t("settings.appendV1")}</span>
+              <Switch
+                checked={appendV1}
+                onChange={(value) => patchProfile({ appendV1: value })}
+                ariaLabel={t("settings.appendV1")}
+              />
+            </div>
+            <p className="pm-hint">{t("settings.appendV1Hint")}</p>
             <label htmlFor="s-key">{t("settings.apiKey")}</label>
             <Input
               id="s-key"
@@ -417,12 +432,13 @@ export function SettingsModal(props: {
                 onPress={() => {
                   setTesting(true);
                   setTested(null);
-                  void props.onTest(baseUrl, apiKey).then((r) => {
+                  void props.onTest(baseUrl, apiKey, appendV1).then((r) => {
                     setTesting(false);
                     setTested({
                       profileId: activeProfile.id,
                       baseUrl,
                       apiKey,
+                      appendV1,
                       outcome: r.ok
                         ? {
                             ok: true,

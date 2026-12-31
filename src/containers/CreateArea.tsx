@@ -1,32 +1,19 @@
-/** 创作区：创作条与输入图预览；把草稿与资源投影成展示组件的 props，操作交给 flows。
- *  副作用：focusSeq 变化时聚焦描述框；创作条展开期间监听点击条外（收起规则见 selectShouldCollapseBar），
- *  回到 mini 即移除；监听页面粘贴，把剪贴板里的图片作为输入图（规则见 selectCanPasteImage） */
+/** 创作区：Rassam 创作浮层与输入图预览；把草稿与资源投影成展示组件的 props，操作交给 flows。
+ *  副作用：focusSeq 变化时聚焦描述框；监听页面粘贴，把剪贴板里的图片作为输入图（规则见 selectCanPasteImage） */
 import { useEffect, useMemo, useRef } from "react";
-import { CreateBar } from "../components/bar/CreateBar";
-import { InputPreview } from "../components/overlays/InputPreview";
-import {
-  continueHistorySketch,
-  editMask,
-  editSketchAttachment,
-  openSketchNew,
-  startInpaintFromInput,
-} from "../flows/drawing";
+import { CreateDock } from "../components/h5/CreateDock";
+import { RefPreview } from "../components/h5/RefPreview";
+import { editSketchAttachment, openSketchNew } from "../flows/drawing";
 import {
   addClipboardImages,
   addFiles,
   removeInput,
-  removeMask,
+  replaceInputFile,
 } from "../flows/draft";
-import { downloadAll } from "../flows/export";
-import { generate, regenerate } from "../flows/generate";
-import {
-  addAsReference,
-  returnToResult,
-  reuseParams,
-} from "../flows/navigation";
+import { cancelGenerate, generate, regenerate } from "../flows/generate";
+import { returnToResult, reuseParams } from "../flows/navigation";
 import { useCreateBarInset } from "../hooks/useCreateBarInset";
 import { useDraftImages } from "../hooks/useDraftImages";
-import { useNarrowViewport } from "../hooks/useNarrowViewport";
 import { useScreenWakeLock } from "../hooks/useScreenWakeLock";
 import type { WorkspaceAssets } from "../hooks/useWorkspaceAssets";
 import {
@@ -40,9 +27,8 @@ import { useWorkspace } from "../store/workspace";
 import { useSettings } from "../store/settings";
 import {
   acceptSize,
-  expandBar,
+  openSettings,
   patchForm,
-  setBarMode,
   setInputFidelity,
   setPreviewId,
 } from "../store/workspace/actions";
@@ -50,7 +36,6 @@ import {
   selectCanReturn,
   selectRun,
   selectBusy,
-  selectShouldCollapseBar,
   selectCanPasteImage,
 } from "../store/workspace/selectors";
 
@@ -58,7 +43,6 @@ export function CreateArea({ assets }: { assets: WorkspaceAssets }) {
   const { display, sourceImages } = assets;
   const defaultModel = useSettings((s) => s.defaultModel);
   const customModels = useSettings((s) => s.customModels);
-  const barMode = useWorkspace((s) => s.view.barMode);
   const focusSeq = useWorkspace((s) => s.view.focusSeq);
   const previewId = useWorkspace((s) => s.view.previewId);
   const lastDoneId = useWorkspace((s) => s.nav.lastDoneId);
@@ -87,36 +71,14 @@ export function CreateArea({ assets }: { assets: WorkspaceAssets }) {
         : assets.lastDoneDisplay;
   /** 预览的图：有展示记录时看它的来源图，否则看草稿里的输入图 */
   const previewImages = display ? sourceImages : draftImages;
-  const narrow = useNarrowViewport();
 
-  // focusSeq 变化即聚焦描述框（展开创作条、草稿落位、描述为空时提交）
+  // focusSeq 变化即聚焦描述框（草稿落位、描述为空时提交）
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const barRef = useRef<HTMLElement>(null);
   useCreateBarInset(barRef);
   useEffect(() => {
     if (focusSeq) requestAnimationFrame(() => promptRef.current?.focus());
   }, [focusSeq]);
-
-  // full 态点条外收起：规则见 shouldCollapseBar；点击落在浮层上不收回
-  useEffect(() => {
-    if (barMode !== "full") return;
-    const onDown = (e: PointerEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (
-        !t ||
-        t.closest(".pm-bar") ||
-        t.closest(".pm-detail") ||
-        t.closest(".modal__backdrop") ||
-        t.closest(".pm-sk-overlay") ||
-        t.closest(".pm-ip-overlay") ||
-        t.closest(".pm-vm-backdrop")
-      )
-        return;
-      if (selectShouldCollapseBar(useWorkspace.getState())) setBarMode("mini");
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
-  }, [barMode]);
 
   // 剪贴板图片：页面任意位置粘贴都作为输入图（能不能接收见 selectCanPasteImage）；
   // 粘贴目标里有文字时让文字优先，不劫持正常的文本粘贴
@@ -139,10 +101,7 @@ export function CreateArea({ assets }: { assets: WorkspaceAssets }) {
 
   return (
     <>
-      <CreateBar
-        mode={barMode}
-        generating={generating}
-        done={doneGen}
+      <CreateDock
         form={draft.form}
         defaultModel={defaultModel}
         customModels={customModels}
@@ -156,8 +115,11 @@ export function CreateArea({ assets }: { assets: WorkspaceAssets }) {
         inpaint={inpaintInfo}
         promptRef={promptRef}
         barRef={barRef}
+        generating={generating}
+        done={doneGen}
         onPatch={patchForm}
         onGenerate={generate}
+        onCancel={() => cancelGenerate()}
         onFiles={(files) => {
           void addFiles(files);
         }}
@@ -166,30 +128,25 @@ export function CreateArea({ assets }: { assets: WorkspaceAssets }) {
         onOpenSketch={openSketchNew}
         onEditSketch={editSketchAttachment}
         onInputFidelity={setInputFidelity}
-        onExpand={expandBar}
         onReturn={returnToResult}
         onAgain={() => doneGen && regenerate(doneGen.row.id)}
         onTweak={() => doneGen && reuseParams(doneGen.row.id)}
-        onDownloadAll={() => display && downloadAll(display)}
-        onUseAsRef={addAsReference}
-        onStartInpaint={startInpaintFromInput}
-        onEditMask={editMask}
-        onRemoveMask={removeMask}
         onAcceptSize={acceptSize}
-        compact={narrow}
+        onManageModels={openSettings}
       />
 
-      <InputPreview
-        key={previewId ?? "closed"}
-        image={previewImages.find((image) => image.id === previewId) ?? null}
-        onContinueSketch={
-          previewId &&
-          previewImages.some(
-            (image) => image.id === previewId && image.isSketch,
-          )
-            ? () => continueHistorySketch(previewId)
-            : undefined
-        }
+      <RefPreview
+        images={previewImages}
+        currentId={previewId}
+        editable={!display}
+        onSelect={setPreviewId}
+        onRemove={removeInput}
+        onReplace={(file) => {
+          if (!previewId) return;
+          void replaceInputFile(previewId, file).then((newId) => {
+            if (newId) setPreviewId(newId);
+          });
+        }}
         onClose={() => setPreviewId(null)}
       />
     </>

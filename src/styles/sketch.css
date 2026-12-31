@@ -791,3 +791,267 @@
     height: 28px;
   }
 }
+
+/* ══ Rassam H5 草图界面（覆盖上方旧版桌面布局） ══ */
+.pm-sk-overlay {
+  padding: 0;
+  background: var(--pm-surface-faint);
+  align-items: stretch;
+  justify-content: center;
+}
+.pm-sk-board {
+  width: 100%;
+  max-width: var(--pm-app-w);
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  background: var(--pm-surface-faint);
+  box-shadow: none;
+}
+.pm-sk-zone {
+  inset: 0;
+}
+.pm-sk-paper {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--pm-line);
+}
+.pm-sk-title {
+  position: absolute;
+  top: calc(21px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  z-index: 6;
+  pointer-events: none;
+  font:
+    700 17px/26px "Noto Sans SC",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  color: #1d1f22;
+  white-space: nowrap;
+}
+.pm-sk-close {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--pm-sketch-ink);
+}
+.pm-sk-save {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 8px;
+  bottom: auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--pm-sketch-ink);
+}
+.pm-sk-pill {
+  top: auto;
+  bottom: calc(249px + env(safe-area-inset-bottom, 0px));
+  left: 20px;
+  transform: none;
+  padding: 0;
+  gap: 2px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.pm-sk-tool {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.pm-sk-tool::after,
+.pm-sk-hist button::after {
+  inset: -6px;
+}
+.pm-sk-hist {
+  top: auto;
+  right: 20px;
+  bottom: calc(249px + env(safe-area-inset-bottom, 0px));
+  gap: 0;
+}
+.pm-sk-hist button {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.pm-sk-fit {
+  top: auto;
+  left: 50%;
+  bottom: calc(249px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  height: 34px;
+  width: auto;
+  padding: 0 6px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  font:
+    500 12px/18px "Inter",
+    system-ui,
+    sans-serif;
+  color: var(--pm-text-2);
+}
+.pm-sk-shapes,
+.pm-sk-text-options {
+  top: auto;
+  bottom: calc(291px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100% - 32px);
+}
+.pm-sk-gesture-hint,
+.pm-sk-meta,
+.pm-sk-size-dot {
+  display: none;
+}
+.pm-sk-colors-label {
+  position: absolute;
+  left: 20px;
+  bottom: calc(222px + env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  z-index: 7;
+  font:
+    500 15px/22px "Noto Sans SC",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  color: var(--pm-sketch-ink);
+}
+.pm-sk-colors {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: calc(163px + env(safe-area-inset-bottom, 0px));
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 2px;
+  gap: 4px;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pm-sk-colors::-webkit-scrollbar {
+  display: none;
+}
+.pm-sk-colors .pm-sk-sw {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.pm-sk-colors .pm-sk-custom {
+  width: 40px;
+  height: 40px;
+}
+.pm-sk-sw.on {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.09),
+    0 0 0 2px #ffffff,
+    0 0 0 4px #111111;
+}
+.pm-sk-sizer-label {
+  position: absolute;
+  left: 20px;
+  bottom: calc(116px + env(safe-area-inset-bottom, 0px));
+  z-index: 7;
+  font:
+    500 14px/24px "Noto Sans SC",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  color: var(--pm-sketch-ink);
+}
+.pm-sk-sizer-value {
+  position: absolute;
+  right: 24px;
+  bottom: calc(116px + env(safe-area-inset-bottom, 0px));
+  z-index: 7;
+  font:
+    500 13px/22px "Inter",
+    system-ui,
+    sans-serif;
+  color: var(--pm-sketch-ink);
+}
+.pm-sk-sizer-wrap {
+  left: 66px;
+  right: 66px;
+  top: auto;
+  bottom: calc(116px + env(safe-area-inset-bottom, 0px));
+  transform: none;
+  height: 24px;
+}
+.pm-sk-sizer {
+  width: 100%;
+  height: 24px;
+  border-radius: 6px;
+}
+.pm-sk-size-input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  writing-mode: horizontal-tb;
+  direction: ltr;
+}
+.pm-sk-sizer-track {
+  left: 0;
+  right: 0;
+  top: 50%;
+  bottom: auto;
+  width: auto;
+  height: 4px;
+  transform: translateY(-50%);
+  background: var(--pm-line);
+}
+.pm-sk-sizer-fill {
+  left: 0;
+  top: 50%;
+  width: 0;
+  height: 4px;
+  transform: translateY(-50%);
+  background: var(--pm-sketch-ink);
+}
+.pm-sk-sizer-knob {
+  left: 0;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: var(--pm-sketch-ink);
+  box-shadow: none;
+}
+.pm-sk-use {
+  left: 20px;
+  right: 20px;
+  bottom: calc(27px + env(safe-area-inset-bottom, 0px));
+  width: auto;
+  height: 50px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: var(--pm-line);
+  color: var(--pm-text-3);
+  font:
+    700 16px/24px "Noto Sans SC",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+}
+.pm-sk-use.ready {
+  background: #111111;
+  color: #ffffff;
+}
+.pm-sk-use.ready:hover {
+  background: #2c2c2c;
+  color: #ffffff;
+  transform: none;
+}

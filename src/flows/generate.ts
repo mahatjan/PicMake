@@ -211,8 +211,8 @@ async function runGeneration(params: GenParams, draft: EditDraft | null) {
   )
     return;
   // 配置在开始时读一次，不订阅 settings
-  const { baseUrl, apiKey, streamEnabled } = useSettings.getState();
-  const config = { baseUrl, apiKey, streamEnabled };
+  const { baseUrl, apiKey, appendV1, streamEnabled } = useSettings.getState();
+  const config = { baseUrl, apiKey, appendV1, streamEnabled };
   const controller = new AbortController();
   controllers.set(id, controller);
   try {

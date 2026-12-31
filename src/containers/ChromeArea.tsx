@@ -1,42 +1,29 @@
-/** 页面框架：顶栏、历史抽屉与设置弹窗；主题与本机存储用量在这里投影 */
+/** 页面框架：Rassam 顶栏、历史抽屉与设置中心；本机存储用量在这里投影 */
 import { useEffect, useState } from "react";
-import { TopNav } from "../components/TopNav";
+import { HomeHeader } from "../components/h5/HomeHeader";
 import { HistoryDrawer } from "../components/overlays/HistoryDrawer";
-import { SettingsModal } from "../components/overlays/SettingsModal";
+import { TopNav } from "../components/TopNav";
 import { leaveGifWorkspace } from "../flows/gif";
-import { saveSettings, testConnection } from "../flows/settings";
-import { newGeneration, selectHistory, toggleStar } from "../flows/navigation";
+import { selectHistory, toggleStar } from "../flows/navigation";
 import { useTheme } from "../hooks/useTheme";
 import type { WorkspaceAssets } from "../hooks/useWorkspaceAssets";
 import { canOpenGif, canOpenPlayground } from "../lib/workspace-rules";
-import { useSettings } from "../store/settings";
 import { useWorkspace } from "../store/workspace";
+import { newGeneration } from "../flows/navigation";
 import {
   closeDrawer,
   closePlayground,
-  closeSettings,
   openDrawer,
   openGif,
   openPlayground,
   openSettings,
 } from "../store/workspace/actions";
+import { SettingsCenter } from "./SettingsCenter";
 
 export function ChromeArea({ assets }: { assets: WorkspaceAssets }) {
   const { rows, display, thumbnailUrls } = assets;
-  const theme = useTheme();
-  const apiProfiles = useSettings((s) => s.apiProfiles);
-  const activeApiProfileId = useSettings((s) => s.activeApiProfileId);
-  const streamEnabled = useSettings((s) => s.streamEnabled);
-  const defaultModel = useSettings((s) => s.defaultModel);
-  const customModels = useSettings((s) => s.customModels);
-  const defaultOutputFormat = useSettings((s) => s.defaultOutputFormat);
-  const videoApiKey = useSettings((s) => s.videoApiKey);
-  const locale = useSettings((s) => s.locale);
-  const setLocale = useSettings((s) => s.setLocale);
-  const keepDraft = useSettings((s) => s.keepDraft);
-  const setKeepDraft = useSettings((s) => s.setKeepDraft);
   const drawerOpen = useWorkspace((s) => s.view.drawerOpen);
-  const settingsOpen = useWorkspace((s) => s.view.settingsOpen);
+  const theme = useTheme();
   const playgroundOpen = useWorkspace((s) => s.view.playgroundOpen);
   const gifOpen = useWorkspace((s) => s.view.gifOpen);
   const drawing = useWorkspace((s) => s.drawing !== null);
@@ -51,6 +38,7 @@ export function ChromeArea({ assets }: { assets: WorkspaceAssets }) {
 
   return (
     <>
+      <HomeHeader onHistory={openDrawer} onSettings={openSettings} />
       <TopNav
         theme={theme.resolved}
         onToggleTheme={theme.toggle}
@@ -79,30 +67,12 @@ export function ChromeArea({ assets }: { assets: WorkspaceAssets }) {
         onClose={closeDrawer}
       />
 
-      <SettingsModal
-        key={settingsOpen ? "settings-open" : "settings-closed"}
-        open={settingsOpen}
-        apiProfiles={apiProfiles}
-        activeApiProfileId={activeApiProfileId}
-        streamEnabled={streamEnabled}
-        defaultModel={defaultModel}
-        customModels={customModels}
-        defaultOutputFormat={defaultOutputFormat}
-        videoApiKey={videoApiKey}
+      <SettingsCenter
         storage={{
           generations: rows.length,
           images: totalImages,
           usageBytes,
         }}
-        theme={theme.pref}
-        onThemeChange={theme.setPref}
-        locale={locale}
-        onLocaleChange={setLocale}
-        keepDraft={keepDraft}
-        onKeepDraftChange={setKeepDraft}
-        onTest={testConnection}
-        onSave={saveSettings}
-        onClose={closeSettings}
       />
     </>
   );

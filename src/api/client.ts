@@ -62,7 +62,7 @@ async function fetchJson<T>(
 ): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(apiUrl(config.baseUrl, path), {
+    res = await fetch(apiUrl(config.baseUrl, path, config.appendV1), {
       ...init,
       headers: {
         "Content-Type": "application/json",
@@ -336,6 +336,7 @@ export async function requestImages(
   const url = apiUrl(
     config.baseUrl,
     edit ? "/images/edits" : "/images/generations",
+    config.appendV1,
   );
   let res: Response;
   try {

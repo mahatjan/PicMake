@@ -20,6 +20,7 @@ import {
 interface SettingsState extends ApiProfilesDraft {
   baseUrl: string;
   apiKey: string;
+  appendV1: boolean;
   streamEnabled: boolean;
   /** autodl.art 生视频 Token，与生图 Key 分开 */
   videoApiKey: string;
@@ -44,6 +45,7 @@ interface SettingsState extends ApiProfilesDraft {
     customModels?: CustomModel[],
   ) => boolean;
   setVideoApiKey: (videoApiKey: string) => void;
+  setDefaultOutputFormat: (fmt: OutputFormat) => void;
   markVideoLegacyImported: () => void;
   setTheme: (theme: ThemePref) => void;
   setLocale: (locale: LocalePref) => void;
@@ -87,6 +89,8 @@ export const useSettings = create<SettingsState>()(
         return true;
       },
       setVideoApiKey: (videoApiKey) => set({ videoApiKey }),
+      setDefaultOutputFormat: (fmt) =>
+        set({ defaultOutputFormat: resolveDefaultOutputFormat(fmt) }),
       markVideoLegacyImported: () => set({ videoLegacyImported: true }),
       setTheme: (theme) => set({ theme }),
       setLocale: (locale) => set({ locale }),

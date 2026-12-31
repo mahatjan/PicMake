@@ -113,6 +113,37 @@ export function finishRead(
   return true;
 }
 
+/** 更换输入图读取完成：原位替换目标；目标已被移除时只收尾读取状态 */
+export function finishReplaceInput(
+  readId: string,
+  targetId: string,
+  added: InputImage | null,
+  issues: UploadIssue[],
+): boolean {
+  const { draft } = useWorkspace.getState();
+  if (draft.readId !== readId) return false;
+  if (!added) {
+    setDraft({ readId: null, uploadIssues: issues });
+    return false;
+  }
+  const exists = draft.inputs.some((input) => input.imageId === targetId);
+  const withMask = !!draft.inpaint && draft.inputs[0]?.imageId === targetId;
+  setDraft({
+    readId: null,
+    uploadIssues: issues,
+    ...(exists
+      ? {
+          inputs: draft.inputs.map((input) =>
+            input.imageId === targetId ? added : input,
+          ),
+          ...(withMask ? { inpaint: null, sizeAccepted: false } : {}),
+          dirty: true,
+        }
+      : {}),
+  });
+  return exists;
+}
+
 /** 移除输入图；移除的是底图时连带移除选区（不留无底图的重绘状态），并让进行中的读取失效 */
 export function removeDraftInput(id: string): "base-and-mask" | "renumbered" {
   const { draft } = useWorkspace.getState();

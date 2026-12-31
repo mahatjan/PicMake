@@ -8,6 +8,7 @@ import { useWorkspace } from "../store/workspace";
 import {
   beginRead,
   finishRead,
+  finishReplaceInput,
   removeDraftInput,
   removeDraftMask,
   setBarMode,
@@ -51,6 +52,31 @@ export async function addClipboardImages(files: File[]) {
   if (!files.length) return;
   setBarMode("full");
   await addFiles(files.map(withClipboardName));
+}
+
+/** 更换单张输入图：读取后原位替换，返回新图片 id；失败或目标已消失返回 null */
+export async function replaceInputFile(
+  targetId: string,
+  file: File,
+): Promise<string | null> {
+  if (currentReadId() !== null) return null;
+  const readId = uuid();
+  beginRead(readId);
+  let added: InputImage | null = null;
+  const issues: UploadIssue[] = [];
+  try {
+    const image = await readInputImage(file);
+    added = { imageId: image.id, name: file.name, upload: image };
+  } catch (error) {
+    issues.push({
+      kind: "file",
+      file: file.name,
+      error: error instanceof ApiError ? error.kind : "invalid-image",
+    });
+  }
+  if (currentReadId() !== readId) return null;
+  const ok = finishReplaceInput(readId, targetId, added, issues);
+  return ok && added ? added.imageId : null;
 }
 
 export function removeInput(id: string) {

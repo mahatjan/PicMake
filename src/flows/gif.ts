@@ -392,7 +392,7 @@ export async function addGifAiSticker(prompt: string): Promise<boolean> {
   if (!project) return false;
   const trimmed = prompt.trim().slice(0, 200);
   if (!trimmed) return false;
-  const { baseUrl, apiKey, streamEnabled } = useSettings.getState();
+  const { baseUrl, apiKey, appendV1, streamEnabled } = useSettings.getState();
   if (!apiKey) {
     toast(text("gif.toast.needApiKey"));
     return false;
@@ -410,6 +410,7 @@ export async function addGifAiSticker(prompt: string): Promise<boolean> {
     const result = await requestImages(params, {
       baseUrl,
       apiKey,
+      appendV1,
       streamEnabled,
     });
     const b64 = result.images[0];
@@ -461,7 +462,7 @@ export async function applyGifAiCutout(layerId: string): Promise<boolean> {
     toast(issueText("missing-asset"));
     return false;
   }
-  const { baseUrl, apiKey, streamEnabled } = useSettings.getState();
+  const { baseUrl, apiKey, appendV1, streamEnabled } = useSettings.getState();
   if (!apiKey) {
     toast(text("gif.toast.needApiKey"));
     return false;
@@ -493,7 +494,7 @@ export async function applyGifAiCutout(layerId: string): Promise<boolean> {
   try {
     const result = await requestImages(
       params,
-      { baseUrl, apiKey, streamEnabled },
+      { baseUrl, apiKey, appendV1, streamEnabled },
       {},
       edit,
     );

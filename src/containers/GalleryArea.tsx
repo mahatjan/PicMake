@@ -3,25 +3,20 @@
  *  创作条里传了输入图、失败的任务卡都留在画廊里，不换成舞台上的空状态引导。
  *  副作用：各任务的渐进预览 Blob → Object URL（useBlobUrls，卸载或换图即回收） */
 import { useMemo } from "react";
-import { Gallery, type GalleryTask } from "../components/Gallery";
+import { HomeGallery } from "../components/h5/HomeGallery";
+import type { GalleryTask } from "../components/Gallery";
 import { cancelGenerate, retryTask } from "../flows/generate";
-import { downloadHistory } from "../flows/export";
-import { selectHistory } from "../flows/navigation";
+import { selectHistory, toggleStar } from "../flows/navigation";
 import { useBlobUrls } from "../hooks/useBlobUrls";
-import { useDownloadUrl } from "../hooks/useDownloadUrl";
 import type { WorkspaceAssets } from "../hooks/useWorkspaceAssets";
 import { useWorkspace } from "../store/workspace";
 import { useSettings } from "../store/settings";
 import { dismissFailed } from "../store/workspace/actions";
-import {
-  selectGallery,
-  selectGalleryHasContent,
-} from "../store/workspace/selectors";
+import { selectGallery } from "../store/workspace/selectors";
 
 export function GalleryArea({ assets }: { assets: WorkspaceAssets }) {
   const noImageMode = useSettings((s) => s.galleryNoImageMode);
   const setNoImageMode = useSettings((s) => s.setGalleryNoImageMode);
-  const downloadUrl = useDownloadUrl();
   const gallery = useWorkspace(selectGallery);
   const recent = useWorkspace((s) => s.history.recent);
   const tasks = useWorkspace((s) => s.tasks);
@@ -35,8 +30,6 @@ export function GalleryArea({ assets }: { assets: WorkspaceAssets }) {
     [tasks, noImageMode],
   );
   const partialUrls = useBlobUrls(blobs);
-  // 创作条里传了输入图也算有内容：画廊继续留着，不换成舞台上的空状态引导
-  const hasContent = useWorkspace(selectGalleryHasContent);
   const cards = useMemo<GalleryTask[]>(
     () =>
       tasks.flatMap((task, index) =>
@@ -74,21 +67,19 @@ export function GalleryArea({ assets }: { assets: WorkspaceAssets }) {
 
   // 画廊不该占着舞台时不渲染：它是整屏浮层，渲染出来会盖住结果页，工具条就点不到了
   if (gallery === null) return null;
-  // 什么都没有时舞台继续显示空状态引导
-  if (!rows && !hasContent) return null;
 
   return (
-    <Gallery
+    <HomeGallery
       rows={rows ?? []}
       urlOf={urlOf}
       tasks={cards}
       noImageMode={noImageMode}
       onNoImageModeChange={setNoImageMode}
-      onSave={(id) => downloadHistory(id, downloadUrl)}
+      onOpen={selectHistory}
+      onToggleStar={toggleStar}
       onCancel={cancelGenerate}
       onRetry={retryTask}
       onDismiss={dismissFailed}
-      onOpen={selectHistory}
     />
   );
 }

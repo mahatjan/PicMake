@@ -21,6 +21,7 @@ describe("API 配置", () => {
         activeApiProfileId: active.id,
         baseUrl: active.baseUrl,
         apiKey: active.apiKey,
+        appendV1: true,
       });
     }
   });

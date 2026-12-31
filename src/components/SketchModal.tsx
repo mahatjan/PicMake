@@ -89,7 +89,25 @@ interface PaperBox {
   dpr: number;
 }
 
-const SLIDER_TRACK = 168; // 滑杆可拖长度 = 184 - 上下 8px
+function safeAreaTop(): number {
+  const el = document.createElement("div");
+  el.style.cssText =
+    "position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
+  document.body.appendChild(el);
+  const value = el.offsetHeight;
+  el.remove();
+  return value;
+}
+
+function safeAreaBottom(): number {
+  const el = document.createElement("div");
+  el.style.cssText =
+    "position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none";
+  document.body.appendChild(el);
+  const value = el.offsetHeight;
+  el.remove();
+  return value;
+}
 
 /** 窄屏原生取色窗会贴底被裁切；iOS Safari 不弹出系统取色窗。这两种用画板内的取色板。 */
 function wantsCustomColorPicker(): boolean {
@@ -205,11 +223,10 @@ export function SketchModal(props: {
       setView(FIT_SKETCH_VIEW);
       const zw = zone.clientWidth;
       const zh = zone.clientHeight;
-      const narrow = zw < 720;
-      const pl = narrow ? 56 : 88;
-      const pr = narrow ? 36 : 64;
-      const pt = 76;
-      const pb = narrow ? 96 : 108;
+      const pl = 15;
+      const pr = 15;
+      const pt = 89 + safeAreaTop();
+      const pb = 295 + safeAreaBottom();
       const aw = Math.max(60, zw - pl - pr);
       const ah = Math.max(60, zh - pt - pb);
       const r = doc.width / doc.height;
@@ -221,7 +238,7 @@ export function SketchModal(props: {
       }
       setBox({
         left: pl + (aw - w) / 2,
-        top: pt + (ah - h) / 2,
+        top: pt,
         width: w,
         height: h,
         dpr: Math.min(window.devicePixelRatio || 1, 3),
@@ -820,8 +837,8 @@ export function SketchModal(props: {
     if (!wasNavigating) endDraw(e, discard);
   };
 
-  /* ── 大小滑杆：上大下小 ── */
-  const knobY = 8 + (1 - sizeT) * SLIDER_TRACK;
+  /* ── 笔触滑杆：水平 ── */
+  const knobPct = sizeT * 100;
   const curWidth =
     tool === "text"
       ? textSize(sizeT, doc)
@@ -845,6 +862,7 @@ export function SketchModal(props: {
           aria-modal="true"
           aria-label={t("sketch.board")}
         >
+          <h1 className="pm-sk-title">{t("h5.sketchTitle")}</h1>
           <div
             className="pm-sk-zone"
             ref={zoneRef}
@@ -1305,6 +1323,7 @@ export function SketchModal(props: {
             </button>
           </div>
 
+          <span className="pm-sk-sizer-label">{t("h5.sketchSizeLabel")}</span>
           <div className="pm-sk-sizer-wrap">
             <div className="pm-sk-sizer">
               <input
@@ -1322,21 +1341,23 @@ export function SketchModal(props: {
               <i className="pm-sk-sizer-track" />
               <i
                 className="pm-sk-sizer-fill"
-                style={{ top: knobY, height: SLIDER_TRACK + 8 - knobY }}
+                style={{ left: 0, width: `${knobPct}%` }}
               />
-              <i className="pm-sk-sizer-knob" style={{ top: knobY }} />
+              <i className="pm-sk-sizer-knob" style={{ left: `${knobPct}%` }} />
             </div>
             <i
               className="pm-sk-size-dot"
               style={{
                 width: dotD,
                 height: dotD,
-                top: knobY,
                 background: tool === "text" ? colorHex : undefined,
               }}
               aria-hidden
             />
           </div>
+          <span className="pm-sk-sizer-value">
+            {t("h5.strokeValue", { size: Math.max(1, Math.round(dotD)) })}
+          </span>
 
           {useCustom && pickerOpen && (
             <SketchColorPad
@@ -1348,6 +1369,7 @@ export function SketchModal(props: {
               }}
             />
           )}
+          <p className="pm-sk-colors-label">{t("h5.sketchColorLabel")}</p>
           <div
             ref={colorsRef}
             className="pm-sk-colors"
@@ -1436,8 +1458,8 @@ export function SketchModal(props: {
               (hasInk && !busy ? " ready" : "") +
               (busy ? " busy" : "")
             }
-            aria-label={busy ? t("sketch.preparing") : t("sketch.use")}
-            title={busy ? t("sketch.preparingTitle") : t("sketch.use")}
+            aria-label={busy ? t("sketch.preparing") : t("h5.sketchUse")}
+            title={busy ? t("sketch.preparingTitle") : t("h5.sketchUse")}
             disabled={!hasInk || busy || !!textDraft}
             onClick={() => {
               dropLive();
@@ -1445,6 +1467,7 @@ export function SketchModal(props: {
             }}
           >
             {busy ? <Loader2 size={21} /> : <Check size={21} />}
+            <span>{busy ? t("sketch.preparing") : t("h5.sketchUse")}</span>
           </button>
 
           <p className="pm-sk-meta">{sketchMeta(doc, props.origin, t)}</p>

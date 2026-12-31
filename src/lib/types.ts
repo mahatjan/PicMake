@@ -17,6 +17,8 @@ export const DEFAULT_GIF_FRAME_DURATION = 50;
 export interface ApiConfig {
   baseUrl: string;
   apiKey: string;
+  /** 默认开启；关闭时不自动追加 /v1。 */
+  appendV1?: boolean;
   /** 默认启用；关闭时省略 stream 与 partial_images，兼容不支持流式的服务商。 */
   streamEnabled?: boolean;
 }
